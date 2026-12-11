@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.engine.TorrentDetails
 import com.iniquity.leantorrent.engine.TorrentFileItem
+import com.iniquity.leantorrent.engine.TorrentNameResolver
 import com.iniquity.leantorrent.engine.TorrentTrackerItem
 import com.iniquity.leantorrent.engine.TorrentTransferState
 import com.iniquity.leantorrent.ui.theme.LeanColors
@@ -356,14 +357,25 @@ private fun FilesTab(
                     }
                 )
                 Column(modifier = Modifier.weight(1f)) {
+                    val (leafName, subfolderPath) = TorrentNameResolver.splitFilePath(file.path)
                     Text(
-                        text = file.path,
+                        text = leafName,
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (subfolderPath != null) {
+                        Text(
+                            text = subfolderPath,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
-                        text = "${formatBytes(file.downloadedBytes)} / ${formatBytes(file.sizeBytes)} • ${(file.progress * 100).toInt()}%",
+                        text = "${formatBytes(file.downloadedBytes)} / ${formatBytes(file.sizeBytes)} · ${(file.progress * 100).toInt()}%",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -145,6 +145,7 @@ object TorrentEngine {
     private val sessionManager = SessionManager()
     private val trackedHashes = ConcurrentHashMap.newKeySet<String>()
     private val guardPausedHashes = ConcurrentHashMap.newKeySet<String>()
+    private val fallbackNames = ConcurrentHashMap<String, String>()
 
     @Volatile
     private var initialized = false
@@ -373,6 +374,10 @@ object TorrentEngine {
             return
         }
         scope.launch {
+            val (parsedHash, parsedName) = TorrentNameResolver.extractMagnetHashAndName(trimmed)
+            if (parsedHash != null && parsedName != null) {
+                fallbackNames[parsedHash] = parsedName
+            }
             runCatching {
                 sessionManager.download(trimmed, defaultSaveDir, TorrentFlags.AUTO_MANAGED)
             }.onFailure { err ->
@@ -389,6 +394,14 @@ object TorrentEngine {
                 val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: error("Unable to open torrent file")
                 val torrentInfo = TorrentInfo.bdecode(bytes)
+                val docName = runCatching {
+                    DocumentFile.fromSingleUri(appContext, uri)?.name
+                        ?.removeSuffix(".torrent")
+                }.getOrNull()
+                val hash = torrentInfo.infoHash().toHex().lowercase()
+                if (!docName.isNullOrBlank() && !TorrentNameResolver.isHashLike(docName, hash)) {
+                    fallbackNames[hash] = docName
+                }
                 sessionManager.download(torrentInfo, defaultSaveDir)
             }.onFailure { err ->
                 _lastError.value = err.message ?: "Failed to open .torrent file"
@@ -580,7 +593,7 @@ object TorrentEngine {
 
         return TorrentDetails(
             infoHash = infoHash,
-            name = status.name().ifBlank { infoHash.take(12) },
+            name = resolveDisplayName(handle, fallbackNames[infoHash.lowercase()]),
             state = mappedState,
             isPaused = paused,
             isSequential = sequential,
@@ -744,6 +757,23 @@ object TorrentEngine {
 
     private fun deleteResumeFile(infoHash: String) {
         ResumeStorage.deleteResumeFile(resumeDir, infoHash)
+    }
+
+    fun resolveDisplayName(handle: TorrentHandle, fallbackName: String? = null): String {
+        val infoHash = runCatching { handle.infoHash().toHex() }.getOrDefault("")
+        val ti = runCatching { handle.torrentFile() }.getOrNull()
+        val firstFilePath = runCatching {
+            val fs = ti?.files()
+            if (fs != null && fs.numFiles() > 0) fs.filePath(0) else null
+        }.getOrNull()
+        val statusName = runCatching { handle.status().name() }.getOrNull()
+        return TorrentNameResolver.resolve(
+            infoHash = infoHash,
+            torrentInfoName = ti?.name(),
+            firstFilePath = firstFilePath,
+            statusName = statusName,
+            fallbackName = fallbackName ?: fallbackNames[infoHash.lowercase()]
+        )
     }
 
     private fun findHandle(infoHash: String): TorrentHandle? {
@@ -925,7 +955,7 @@ object TorrentEngine {
             items.add(
                 TorrentStatusItem(
                     infoHash = hash,
-                    name = status.name().ifBlank { hash.take(12) },
+                    name = resolveDisplayName(handle, fallbackNames[hash.lowercase()]),
                     progress = status.progress().coerceIn(0f, 1f),
                     downloadRateBytes = status.downloadPayloadRate(),
                     uploadRateBytes = status.uploadPayloadRate(),

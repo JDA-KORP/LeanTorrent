@@ -23,7 +23,7 @@ android {
         applicationId = "com.iniquity.leantorrent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
