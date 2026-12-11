@@ -222,7 +222,7 @@ object TorrentEngine {
                     if (handle != null && handle.isValid) {
                         trackedHashes.add(handle.infoHash().toHex())
                         if (handle.status().hasMetadata()) {
-                            applyJunkFileFilterIfPro(handle)
+                            applyJunkFileFilter(handle)
                             requestSaveResumeData(handle)
                         }
                     }
@@ -231,7 +231,7 @@ object TorrentEngine {
                 is MetadataReceivedAlert -> {
                     val handle = alert.handle()
                     if (handle != null && handle.isValid) {
-                        applyJunkFileFilterIfPro(handle)
+                        applyJunkFileFilter(handle)
                         if (isHandleSequential(handle)) {
                             prioritizeEdgePieces(handle)
                         }
@@ -325,6 +325,11 @@ object TorrentEngine {
         initialized = true
         registerSystemGuards()
         loadSavedTorrents()
+        scope.launch {
+            BillingManager.isPro.collect {
+                evaluateGuards()
+            }
+        }
         evaluateGuardsAsync()
         startTicker()
     }
@@ -660,7 +665,7 @@ object TorrentEngine {
             if (enabled) {
                 for (hash in trackedHashes) {
                     val handle = findHandle(hash) ?: continue
-                    applyJunkFileFilterIfPro(handle)
+                    applyJunkFileFilter(handle)
                 }
             }
         }
@@ -757,8 +762,8 @@ object TorrentEngine {
         return status.flags().and_(TorrentFlags.SEQUENTIAL_DOWNLOAD).non_zero()
     }
 
-    private fun applyJunkFileFilterIfPro(handle: TorrentHandle) {
-        if (!BillingManager.isPro.value || !_settings.value.autoFilterJunkFiles) return
+    private fun applyJunkFileFilter(handle: TorrentHandle) {
+        if (!_settings.value.autoFilterJunkFiles) return
         if (!handle.isValid || !handle.status().hasMetadata()) return
         val ti = handle.torrentFile() ?: return
         val fs = ti.files()
@@ -859,9 +864,11 @@ object TorrentEngine {
 
     private fun evaluateGuards() {
         if (!initialized) return
+        val isPro = BillingManager.isPro.value
         val currentSettings = _settings.value
-        val wifiBlocked = currentSettings.wifiOnly && !isUnmeteredWifi
-        val batteryBlocked = currentSettings.pauseBelowBatteryPercent > 0 &&
+        val wifiBlocked = isPro && currentSettings.wifiOnly && !isUnmeteredWifi
+        val batteryBlocked = isPro &&
+            currentSettings.pauseBelowBatteryPercent > 0 &&
             !isCharging &&
             batteryPercent < currentSettings.pauseBelowBatteryPercent
 

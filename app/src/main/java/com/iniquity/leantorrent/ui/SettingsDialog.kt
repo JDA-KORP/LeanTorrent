@@ -1,6 +1,7 @@
 package com.iniquity.leantorrent.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -134,9 +135,9 @@ fun SettingsDialog(
                         }
                         Text(
                             text = if (isPro) {
-                                "AMOLED #000000 theme and junk-file filtering unlocked."
+                                "AMOLED #000000 theme, Wi-Fi Only guard, and Battery threshold auto-pause unlocked."
                             } else {
-                                "Unlock pure #000000 AMOLED theme and auto-skipping .exe, .url, and *sample* files."
+                                "Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, and Battery threshold auto-pause."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -155,43 +156,7 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingsSectionCard(title = "Appearance & Filtering") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DarkMode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = if (isPro) "AMOLED Black (#000000)" else "AMOLED Black (Pro)",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                Text(
-                                    text = "Pure black surfaces for OLED displays",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = isPro && amoledTheme,
-                            enabled = isPro,
-                            onCheckedChange = { amoledTheme = it }
-                        )
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
+                SettingsSectionCard(title = "File Filtering") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -209,7 +174,7 @@ fun SettingsDialog(
                             )
                             Column {
                                 Text(
-                                    text = if (isPro) "Auto-skip junk files" else "Auto-skip junk files (Pro)",
+                                    text = "Auto-skip junk files",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                                 Text(
@@ -220,14 +185,175 @@ fun SettingsDialog(
                             }
                         }
                         Switch(
-                            checked = isPro && autoFilterJunk,
-                            enabled = isPro,
+                            checked = autoFilterJunk,
                             onCheckedChange = { autoFilterJunk = it }
                         )
                     }
                 }
 
-                SettingsSectionCard(title = "Network & Power Guards") {
+                SettingsSectionCard(title = "LeanTorrent Pro Controls") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (!isPro) Modifier.clickable(onClick = onUpgradeToPro) else Modifier
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DarkMode,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "AMOLED Black (#000000)",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    if (!isPro) ProBadge()
+                                }
+                                Text(
+                                    text = "Pure black surfaces for OLED displays",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = isPro && amoledTheme,
+                            enabled = isPro,
+                            onCheckedChange = if (isPro) {
+                                { amoledTheme = it }
+                            } else {
+                                null
+                            }
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (!isPro) Modifier.clickable(onClick = onUpgradeToPro) else Modifier
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Wifi,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Wi-Fi Only",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    if (!isPro) ProBadge()
+                                }
+                                Text(
+                                    text = "Auto-pause on cellular or metered networks",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = isPro && wifiOnly,
+                            enabled = isPro,
+                            onCheckedChange = if (isPro) {
+                                { wifiOnly = it }
+                            } else {
+                                null
+                            }
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (!isPro) Modifier.clickable(onClick = onUpgradeToPro) else Modifier
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BatteryAlert,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = if (isPro && batteryThreshold > 0) {
+                                            "Pause below $batteryThreshold% battery"
+                                        } else {
+                                            "Battery guard"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    if (!isPro) ProBadge()
+                                }
+                            }
+                            Switch(
+                                checked = isPro && batteryThreshold > 0,
+                                enabled = isPro,
+                                onCheckedChange = if (isPro) {
+                                    { enabled ->
+                                        batteryThreshold = if (enabled) 20 else 0
+                                    }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
+                        if (isPro && batteryThreshold > 0) {
+                            Slider(
+                                value = batteryThreshold.toFloat(),
+                                onValueChange = { batteryThreshold = it.toInt() },
+                                valueRange = 5f..50f,
+                                steps = 8
+                            )
+                        }
+                    }
+                }
+
+                SettingsSectionCard(title = "Network Interface") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -257,84 +383,6 @@ fun SettingsDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = "Wi-Fi Only",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                Text(
-                                    text = "Auto-pause on cellular or metered networks",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = wifiOnly,
-                            onCheckedChange = { wifiOnly = it }
-                        )
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.BatteryAlert,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = if (batteryThreshold > 0) {
-                                        "Pause below $batteryThreshold% battery"
-                                    } else {
-                                        "Battery guard: Off"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                            Switch(
-                                checked = batteryThreshold > 0,
-                                onCheckedChange = { enabled ->
-                                    batteryThreshold = if (enabled) 20 else 0
-                                }
-                            )
-                        }
-                        if (batteryThreshold > 0) {
-                            Slider(
-                                value = batteryThreshold.toFloat(),
-                                onValueChange = { batteryThreshold = it.toInt() },
-                                valueRange = 5f..50f,
-                                steps = 8
-                            )
-                        }
-                    }
                 }
 
                 SettingsSectionCard(title = "Scoped Storage") {
@@ -403,11 +451,11 @@ fun SettingsDialog(
             TextButton(
                 onClick = {
                     onSaveOutgoingInterfaces(ifaceInput)
-                    onSaveWifiOnly(wifiOnly)
-                    onSaveBatteryThreshold(batteryThreshold)
+                    onSaveAutoFilterJunk(autoFilterJunk)
                     if (isPro) {
+                        onSaveWifiOnly(wifiOnly)
+                        onSaveBatteryThreshold(batteryThreshold)
                         onSaveAmoledTheme(amoledTheme)
-                        onSaveAutoFilterJunk(autoFilterJunk)
                     }
                     onDismiss()
                 }
@@ -454,6 +502,25 @@ private fun SettingsSectionCard(
             )
             content()
         }
+    }
+}
+
+@Composable
+private fun ProBadge() {
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = LeanColors.AmberAccent.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.45f))
+    ) {
+        Text(
+            text = "PRO",
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold
+            ),
+            color = LeanColors.AmberAccent
+        )
     }
 }
 
