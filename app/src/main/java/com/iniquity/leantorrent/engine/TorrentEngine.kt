@@ -53,6 +53,7 @@ import org.libtorrent4j.swig.libtorrent
 import org.libtorrent4j.swig.settings_pack
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class TorrentTransferState {
     METADATA,
@@ -119,6 +120,8 @@ data class TorrentDetails(
     val shareRatio: Float,
     val savePath: String,
     val magnetUri: String?,
+    val downloadLimitKBps: Int = 0,
+    val uploadLimitKBps: Int = 0,
     val files: List<TorrentFileItem>,
     val trackers: List<TorrentTrackerItem>
 )
@@ -131,6 +134,8 @@ data class EngineSettings(
     val pauseBelowBatteryPercent: Int = 20,
     val amoledTheme: Boolean = false,
     val autoFilterJunkFiles: Boolean = true,
+    val accentThemeId: String = "emerald_cyan",
+    val launcherIconId: String = "default",
     val dhtEnabled: Boolean = true,
     val lsdEnabled: Boolean = true,
     val pexEnabled: Boolean = true
@@ -145,10 +150,10 @@ object TorrentEngine {
     private val sessionManager = SessionManager()
     private val trackedHashes = ConcurrentHashMap.newKeySet<String>()
     private val guardPausedHashes = ConcurrentHashMap.newKeySet<String>()
+    private val manuallyPausedHashes = ConcurrentHashMap.newKeySet<String>()
     private val fallbackNames = ConcurrentHashMap<String, String>()
 
-    @Volatile
-    private var initialized = false
+    private val initialized = AtomicBoolean(false)
 
     @Volatile
     private var isUnmeteredWifi = true
@@ -273,6 +278,10 @@ object TorrentEngine {
                 is TorrentRemovedAlert -> {
                     val hash = alert.infoHashes.best.toHex()
                     trackedHashes.remove(hash)
+                    guardPausedHashes.remove(hash)
+                    if (manuallyPausedHashes.remove(hash)) {
+                        persistPauseStateAsync()
+                    }
                     deleteResumeFile(hash)
                     refreshTorrentsSnapshot()
                 }
@@ -284,14 +293,12 @@ object TorrentEngine {
         }
     }
 
-    @Synchronized
     fun start(context: Context) {
         initialize(context)
     }
 
-    @Synchronized
     fun initialize(context: Context) {
-        if (initialized) return
+        if (!initialized.compareAndSet(false, true)) return
         appContext = context.applicationContext
         connectivityManager =
             appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -306,6 +313,9 @@ object TorrentEngine {
         defaultSaveDir = File(mediaDir, "Downloads").apply { mkdirs() }
 
         val persisted = runBlocking { EnginePreferences.load(appContext) }
+        manuallyPausedHashes.clear()
+        manuallyPausedHashes.addAll(persisted.manuallyPausedHashes.map { it.lowercase() })
+        _isAllPaused.value = persisted.isGloballyPaused
 
         _settings.value = EngineSettings(
             outgoingInterfaces = persisted.outgoingInterfaces,
@@ -315,6 +325,8 @@ object TorrentEngine {
             pauseBelowBatteryPercent = persisted.pauseBelowBatteryPercent,
             amoledTheme = persisted.amoledTheme,
             autoFilterJunkFiles = persisted.autoFilterJunkFiles,
+            accentThemeId = persisted.accentThemeId,
+            launcherIconId = persisted.launcherIconId,
             dhtEnabled = true,
             lsdEnabled = true,
             pexEnabled = true
@@ -323,7 +335,6 @@ object TorrentEngine {
         val settingsPack = buildSettingsPack(persisted.outgoingInterfaces)
         sessionManager.addListener(alertListener)
         sessionManager.start(SessionParams(settingsPack))
-        initialized = true
         registerSystemGuards()
         loadSavedTorrents()
         scope.launch {
@@ -414,24 +425,59 @@ object TorrentEngine {
         scope.launch {
             val handle = findHandle(infoHash) ?: return@launch
             if (!handle.isValid) return@launch
-            val isPaused = isHandlePaused(handle)
-            if (isPaused) {
-                guardPausedHashes.remove(infoHash)
-                handle.unsetFlags(TorrentFlags.PAUSED)
-                handle.resume()
-                _isAllPaused.value = false
+            if (isHandlePaused(handle)) {
+                resumeTorrentInternal(infoHash, handle)
             } else {
-                guardPausedHashes.remove(infoHash)
-                handle.setFlags(TorrentFlags.PAUSED)
-                handle.pause()
-                val allPausedNow = trackedHashes.all { h ->
-                    val th = findHandle(h)
-                    th == null || !th.isValid || isHandlePaused(th)
-                }
-                _isAllPaused.value = allPausedNow
+                pauseTorrentInternal(infoHash, handle)
             }
             refreshTorrentsSnapshot()
         }
+    }
+
+    fun pauseTorrent(infoHash: String) {
+        scope.launch {
+            val handle = findHandle(infoHash) ?: return@launch
+            if (!handle.isValid) return@launch
+            pauseTorrentInternal(infoHash, handle)
+            refreshTorrentsSnapshot()
+        }
+    }
+
+    fun resumeTorrent(infoHash: String) {
+        scope.launch {
+            val handle = findHandle(infoHash) ?: return@launch
+            if (!handle.isValid) return@launch
+            resumeTorrentInternal(infoHash, handle)
+            refreshTorrentsSnapshot()
+        }
+    }
+
+    private fun pauseTorrentInternal(infoHash: String, handle: TorrentHandle) {
+        val key = infoHash.lowercase()
+        guardPausedHashes.remove(key)
+        manuallyPausedHashes.add(key)
+        handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
+        handle.setFlags(TorrentFlags.PAUSED)
+        handle.pause()
+        requestSaveResumeData(handle)
+        val allPausedNow = trackedHashes.all { h ->
+            val th = findHandle(h)
+            th == null || !th.isValid || isHandlePaused(th)
+        }
+        _isAllPaused.value = allPausedNow
+        persistPauseStateAsync()
+    }
+
+    private fun resumeTorrentInternal(infoHash: String, handle: TorrentHandle) {
+        val key = infoHash.lowercase()
+        guardPausedHashes.remove(key)
+        manuallyPausedHashes.remove(key)
+        handle.setFlags(TorrentFlags.AUTO_MANAGED)
+        handle.unsetFlags(TorrentFlags.PAUSED)
+        handle.resume()
+        requestSaveResumeData(handle)
+        _isAllPaused.value = false
+        persistPauseStateAsync()
     }
 
     fun togglePauseAll() {
@@ -446,13 +492,18 @@ object TorrentEngine {
         scope.launch {
             guardPausedHashes.clear()
             for (hash in trackedHashes) {
+                val key = hash.lowercase()
+                manuallyPausedHashes.add(key)
                 val handle = findHandle(hash) ?: continue
                 if (handle.isValid) {
+                    handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
                     handle.setFlags(TorrentFlags.PAUSED)
                     handle.pause()
+                    requestSaveResumeData(handle)
                 }
             }
             _isAllPaused.value = true
+            persistPauseStateAsync()
             refreshTorrentsSnapshot()
         }
     }
@@ -460,21 +511,27 @@ object TorrentEngine {
     fun resumeAll() {
         scope.launch {
             guardPausedHashes.clear()
+            manuallyPausedHashes.clear()
             for (hash in trackedHashes) {
                 val handle = findHandle(hash) ?: continue
                 if (handle.isValid) {
+                    handle.setFlags(TorrentFlags.AUTO_MANAGED)
                     handle.unsetFlags(TorrentFlags.PAUSED)
                     handle.resume()
+                    requestSaveResumeData(handle)
                 }
             }
             _isAllPaused.value = false
+            persistPauseStateAsync()
             evaluateGuards()
         }
     }
 
     fun removeTorrent(infoHash: String, deleteFiles: Boolean = false) {
         scope.launch {
-            guardPausedHashes.remove(infoHash)
+            val key = infoHash.lowercase()
+            guardPausedHashes.remove(key)
+            manuallyPausedHashes.remove(key)
             val handle = findHandle(infoHash)
             if (handle != null && handle.isValid) {
                 if (deleteFiles) {
@@ -485,6 +542,7 @@ object TorrentEngine {
             }
             trackedHashes.remove(infoHash)
             deleteResumeFile(infoHash)
+            persistPauseStateAsync()
             refreshTorrentsSnapshot()
         }
     }
@@ -493,10 +551,7 @@ object TorrentEngine {
         scope.launch {
             val handle = findHandle(infoHash) ?: return@launch
             if (!handle.isValid) return@launch
-            guardPausedHashes.remove(infoHash)
-            handle.setFlags(TorrentFlags.PAUSED)
-            handle.pause()
-            requestSaveResumeData(handle)
+            pauseTorrentInternal(infoHash, handle)
             refreshTorrentsSnapshot()
         }
     }
@@ -529,6 +584,17 @@ object TorrentEngine {
         }
     }
 
+    fun setTorrentRateLimits(infoHash: String, downloadLimitKBps: Int, uploadLimitKBps: Int) {
+        scope.launch {
+            val handle = findHandle(infoHash) ?: return@launch
+            if (!handle.isValid) return@launch
+            handle.setDownloadLimit(downloadLimitKBps.coerceAtLeast(0) * 1024)
+            handle.setUploadLimit(uploadLimitKBps.coerceAtLeast(0) * 1024)
+            requestSaveResumeData(handle)
+            refreshTorrentsSnapshot()
+        }
+    }
+
     fun getMagnetUri(infoHash: String): String? {
         val handle = findHandle(infoHash) ?: return null
         if (!handle.isValid) return null
@@ -536,7 +602,7 @@ object TorrentEngine {
     }
 
     fun getTorrentDetails(infoHash: String): TorrentDetails? {
-        if (!initialized) return null
+        if (!initialized.get()) return null
         val handle = findHandle(infoHash) ?: return null
         if (!handle.isValid) return null
         val status = handle.status()
@@ -609,6 +675,8 @@ object TorrentEngine {
             shareRatio = computeShareRatio(totalUploaded, totalDownloaded),
             savePath = handle.savePath().ifBlank { defaultSaveDir.absolutePath },
             magnetUri = runCatching { handle.makeMagnetUri() }.getOrNull(),
+            downloadLimitKBps = (handle.downloadLimit / 1024).coerceAtLeast(0),
+            uploadLimitKBps = (handle.uploadLimit / 1024).coerceAtLeast(0),
             files = files,
             trackers = trackers
         )
@@ -634,7 +702,7 @@ object TorrentEngine {
         _settings.value = _settings.value.copy(outgoingInterfaces = cleaned)
         scope.launch {
             EnginePreferences.setOutgoingInterfaces(appContext, cleaned)
-            if (initialized) {
+            if (initialized.get()) {
                 sessionManager.applySettings(buildSettingsPack(cleaned))
             }
         }
@@ -684,8 +752,29 @@ object TorrentEngine {
         }
     }
 
+    fun updateAccentTheme(id: String) {
+        _settings.value = _settings.value.copy(accentThemeId = id)
+        scope.launch {
+            EnginePreferences.setAccentThemeId(appContext, id)
+        }
+    }
+
+    fun updateLauncherIcon(id: String) {
+        _settings.value = _settings.value.copy(launcherIconId = id)
+        scope.launch {
+            EnginePreferences.setLauncherIconId(appContext, id)
+        }
+    }
+
     fun clearError() {
         _lastError.value = null
+    }
+
+    fun saveAllResumeDataNow() {
+        if (!initialized.get()) return
+        scope.launch {
+            saveAllResumeData()
+        }
     }
 
     fun stop() {
@@ -695,12 +784,21 @@ object TorrentEngine {
     fun shutdown() {
         tickerJob?.cancel()
         unregisterSystemGuards()
-        if (initialized) {
+        if (initialized.compareAndSet(true, false)) {
             saveAllResumeData()
             Thread.sleep(300L)
             sessionManager.removeListener(alertListener)
             sessionManager.stop()
-            initialized = false
+        }
+    }
+
+    private fun persistPauseStateAsync() {
+        if (!initialized.get()) return
+        val globalPaused = _isAllPaused.value
+        val manualSnapshot = manuallyPausedHashes.toSet()
+        scope.launch {
+            EnginePreferences.setGloballyPaused(appContext, globalPaused)
+            EnginePreferences.setManuallyPausedHashes(appContext, manualSnapshot)
         }
     }
 
@@ -740,6 +838,20 @@ object TorrentEngine {
                 if (ec.value() == 0) {
                     if (params.save_path.isNullOrBlank()) {
                         params.save_path = defaultSaveDir.absolutePath
+                    }
+                    val hash = file.nameWithoutExtension.lowercase()
+                    val shouldStayPaused = _isAllPaused.value ||
+                        manuallyPausedHashes.contains(hash) ||
+                        params.flags.and_(TorrentFlags.PAUSED).non_zero()
+                    if (shouldStayPaused) {
+                        manuallyPausedHashes.add(hash)
+                        params.flags = params.flags
+                            .or_(TorrentFlags.PAUSED)
+                            .and_(TorrentFlags.AUTO_MANAGED.inv())
+                    } else {
+                        params.flags = params.flags
+                            .or_(TorrentFlags.AUTO_MANAGED)
+                            .and_(TorrentFlags.PAUSED.inv())
                     }
                     sessionManager.swig().async_add_torrent(params)
                 } else {
@@ -893,7 +1005,7 @@ object TorrentEngine {
     }
 
     private fun evaluateGuards() {
-        if (!initialized) return
+        if (!initialized.get()) return
         val isPro = BillingManager.isPro.value
         val currentSettings = _settings.value
         val wifiBlocked = isPro && currentSettings.wifiOnly && !isUnmeteredWifi
@@ -910,19 +1022,28 @@ object TorrentEngine {
 
         if (newReason != null) {
             for (hash in trackedHashes) {
+                val key = hash.lowercase()
+                if (manuallyPausedHashes.contains(key)) continue
                 val handle = findHandle(hash) ?: continue
                 if (handle.isValid && !isHandlePaused(handle)) {
-                    guardPausedHashes.add(hash)
+                    guardPausedHashes.add(key)
+                    handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
                     handle.setFlags(TorrentFlags.PAUSED)
                     handle.pause()
+                    requestSaveResumeData(handle)
                 }
             }
         } else if (guardPausedHashes.isNotEmpty()) {
-            for (hash in guardPausedHashes.toList()) {
-                val handle = findHandle(hash)
+            for (key in guardPausedHashes.toList()) {
+                if (_isAllPaused.value || manuallyPausedHashes.contains(key)) {
+                    continue
+                }
+                val handle = findHandle(key)
                 if (handle != null && handle.isValid) {
+                    handle.setFlags(TorrentFlags.AUTO_MANAGED)
                     handle.unsetFlags(TorrentFlags.PAUSED)
                     handle.resume()
+                    requestSaveResumeData(handle)
                 }
             }
             guardPausedHashes.clear()
@@ -933,7 +1054,7 @@ object TorrentEngine {
     }
 
     private fun refreshTorrentsSnapshot() {
-        if (!initialized) return
+        if (!initialized.get()) return
         val items = mutableListOf<TorrentStatusItem>()
         val deadHashes = mutableListOf<String>()
 

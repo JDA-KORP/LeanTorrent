@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 
@@ -20,7 +21,11 @@ data class PersistedSettings(
     val wifiOnly: Boolean = false,
     val pauseBelowBatteryPercent: Int = 20,
     val amoledTheme: Boolean = false,
-    val autoFilterJunkFiles: Boolean = true
+    val autoFilterJunkFiles: Boolean = true,
+    val accentThemeId: String = "emerald_cyan",
+    val launcherIconId: String = "default",
+    val isGloballyPaused: Boolean = false,
+    val manuallyPausedHashes: Set<String> = emptySet()
 )
 
 internal object EnginePreferences {
@@ -31,6 +36,10 @@ internal object EnginePreferences {
     private val KEY_PAUSE_BELOW_BATTERY = intPreferencesKey("pause_below_battery_percent")
     private val KEY_AMOLED_THEME = booleanPreferencesKey("amoled_theme")
     private val KEY_AUTO_FILTER_JUNK = booleanPreferencesKey("auto_filter_junk_files")
+    private val KEY_ACCENT_THEME = stringPreferencesKey("accent_theme_id")
+    private val KEY_LAUNCHER_ICON = stringPreferencesKey("launcher_icon_id")
+    private val KEY_GLOBALLY_PAUSED = booleanPreferencesKey("is_globally_paused")
+    private val KEY_MANUALLY_PAUSED_HASHES = stringSetPreferencesKey("manually_paused_hashes")
 
     suspend fun load(context: Context): PersistedSettings {
         val prefs = context.leanTorrentDataStore.data.first()
@@ -40,7 +49,11 @@ internal object EnginePreferences {
             wifiOnly = prefs[KEY_WIFI_ONLY] ?: false,
             pauseBelowBatteryPercent = prefs[KEY_PAUSE_BELOW_BATTERY] ?: 20,
             amoledTheme = prefs[KEY_AMOLED_THEME] ?: false,
-            autoFilterJunkFiles = prefs[KEY_AUTO_FILTER_JUNK] ?: true
+            autoFilterJunkFiles = prefs[KEY_AUTO_FILTER_JUNK] ?: true,
+            accentThemeId = prefs[KEY_ACCENT_THEME] ?: "emerald_cyan",
+            launcherIconId = prefs[KEY_LAUNCHER_ICON] ?: "default",
+            isGloballyPaused = prefs[KEY_GLOBALLY_PAUSED] ?: false,
+            manuallyPausedHashes = prefs[KEY_MANUALLY_PAUSED_HASHES].orEmpty()
         )
     }
 
@@ -72,5 +85,21 @@ internal object EnginePreferences {
 
     suspend fun setAutoFilterJunkFiles(context: Context, enabled: Boolean) {
         context.leanTorrentDataStore.edit { it[KEY_AUTO_FILTER_JUNK] = enabled }
+    }
+
+    suspend fun setAccentThemeId(context: Context, id: String) {
+        context.leanTorrentDataStore.edit { it[KEY_ACCENT_THEME] = id }
+    }
+
+    suspend fun setLauncherIconId(context: Context, id: String) {
+        context.leanTorrentDataStore.edit { it[KEY_LAUNCHER_ICON] = id }
+    }
+
+    suspend fun setGloballyPaused(context: Context, paused: Boolean) {
+        context.leanTorrentDataStore.edit { it[KEY_GLOBALLY_PAUSED] = paused }
+    }
+
+    suspend fun setManuallyPausedHashes(context: Context, hashes: Set<String>) {
+        context.leanTorrentDataStore.edit { it[KEY_MANUALLY_PAUSED_HASHES] = hashes.toSet() }
     }
 }

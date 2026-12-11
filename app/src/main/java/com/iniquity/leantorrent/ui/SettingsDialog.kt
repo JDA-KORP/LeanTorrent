@@ -1,8 +1,10 @@
 package com.iniquity.leantorrent.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,21 +13,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AppShortcut
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,10 +51,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.BuildConfig
+import com.iniquity.leantorrent.billing.DebugTierOverride
 import com.iniquity.leantorrent.engine.EngineSettings
+import com.iniquity.leantorrent.ui.theme.AccentTheme
 import com.iniquity.leantorrent.ui.theme.LeanColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -55,14 +66,18 @@ import com.iniquity.leantorrent.ui.theme.LeanColors
 fun SettingsDialog(
     settings: EngineSettings,
     isPro: Boolean,
-    proPrice: String?,
+    isPatron: Boolean,
+    debugOverride: DebugTierOverride,
     onDismiss: () -> Unit,
     onUpgradeToPro: () -> Unit,
+    onSelectDebugOverride: (DebugTierOverride) -> Unit,
     onSaveOutgoingInterfaces: (String) -> Unit,
     onSaveWifiOnly: (Boolean) -> Unit,
     onSaveBatteryThreshold: (Int) -> Unit,
     onSaveAmoledTheme: (Boolean) -> Unit,
     onSaveAutoFilterJunk: (Boolean) -> Unit,
+    onSaveAccentTheme: (String) -> Unit,
+    onSelectLauncherIcon: (LauncherIconOption) -> Unit,
     onPickSafFolder: () -> Unit,
     onClearSafFolder: () -> Unit
 ) {
@@ -80,6 +95,12 @@ fun SettingsDialog(
     }
     var autoFilterJunk by remember(settings.autoFilterJunkFiles) {
         mutableStateOf(settings.autoFilterJunkFiles)
+    }
+    var selectedAccentId by remember(settings.accentThemeId) {
+        mutableStateOf(settings.accentThemeId)
+    }
+    var selectedIconId by remember(settings.launcherIconId) {
+        mutableStateOf(settings.launcherIconId)
     }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
 
@@ -128,29 +149,31 @@ fun SettingsDialog(
                                 tint = if (isPro) LeanColors.TealAccent else LeanColors.AmberAccent
                             )
                             Text(
-                                text = if (isPro) "LeanTorrent Pro Active" else "Upgrade to LeanTorrent Pro",
+                                text = when {
+                                    isPatron -> "LeanTorrent Patron Active"
+                                    isPro -> "LeanTorrent Pro Active"
+                                    else -> "Upgrade to LeanTorrent Pro"
+                                },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Text(
-                            text = if (isPro) {
-                                "AMOLED #000000 theme, Wi-Fi Only guard, and Battery threshold auto-pause unlocked."
-                            } else {
-                                "Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, and Battery threshold auto-pause."
+                            text = when {
+                                isPatron -> "All Pro & Patron extras unlocked (HUD themes, custom icons, speed limits)."
+                                isPro -> "Pro active. Upgrade to Backer/Patron for HUD themes, custom icons & speed limits."
+                                else -> "Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, Battery auto-pause & Patron extras."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (!isPro) {
+                        if (!isPatron) {
                             Button(
                                 onClick = onUpgradeToPro,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text(
-                                    if (proPrice != null) "Unlock Pro ($proPrice)" else "Unlock Pro"
-                                )
+                                Text(if (isPro) "View Backer / Patron Tiers" else "Choose Support Tier")
                             }
                         }
                     }
@@ -353,6 +376,111 @@ fun SettingsDialog(
                     }
                 }
 
+                if (BuildConfig.DEBUG) {
+                    SettingsSectionCard(title = "Debug Tier Preview") {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            DebugTierOverride.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = debugOverride == mode,
+                                    onClick = { onSelectDebugOverride(mode) },
+                                    label = { Text(mode.name) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                SettingsSectionCard(title = "Patron Customization") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "HUD Accent Theme",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        if (!isPatron) ProBadge(label = "PATRON")
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AccentTheme.entries.forEach { theme ->
+                            val allowed = !theme.requiresPatron || isPatron
+                            val selected = selectedAccentId == theme.id
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    if (allowed) {
+                                        selectedAccentId = theme.id
+                                    } else {
+                                        onUpgradeToPro()
+                                    }
+                                },
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(theme.primary)
+                                    )
+                                },
+                                label = { Text(theme.label) }
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AppShortcut,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Launcher Icon",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        if (!isPatron) ProBadge(label = "PATRON")
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LauncherIconOption.entries.forEach { option ->
+                            val allowed = option == LauncherIconOption.DEFAULT || isPatron
+                            FilterChip(
+                                selected = selectedIconId == option.id,
+                                onClick = {
+                                    if (allowed) {
+                                        selectedIconId = option.id
+                                    } else {
+                                        onUpgradeToPro()
+                                    }
+                                },
+                                label = { Text(option.label) }
+                            )
+                        }
+                    }
+                }
+
                 SettingsSectionCard(title = "Network Interface") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -457,6 +585,12 @@ fun SettingsDialog(
                         onSaveBatteryThreshold(batteryThreshold)
                         onSaveAmoledTheme(amoledTheme)
                     }
+                    if (isPatron) {
+                        onSaveAccentTheme(selectedAccentId)
+                        if (selectedIconId != settings.launcherIconId) {
+                            onSelectLauncherIcon(LauncherIconOption.fromId(selectedIconId))
+                        }
+                    }
                     onDismiss()
                 }
             ) {
@@ -506,14 +640,14 @@ private fun SettingsSectionCard(
 }
 
 @Composable
-private fun ProBadge() {
+private fun ProBadge(label: String = "PRO") {
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = LeanColors.AmberAccent.copy(alpha = 0.14f),
         border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.45f))
     ) {
         Text(
-            text = "PRO",
+            text = label,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = FontFamily.Monospace,

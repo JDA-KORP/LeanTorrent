@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
@@ -39,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -55,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.engine.TorrentDetails
@@ -70,6 +74,7 @@ import java.util.Locale
 @Composable
 fun TorrentDetailsSheet(
     details: TorrentDetails,
+    isPatron: Boolean,
     onDismiss: () -> Unit,
     onTogglePause: () -> Unit,
     onStopSeeding: () -> Unit,
@@ -78,12 +83,15 @@ fun TorrentDetailsSheet(
     onForceReannounce: () -> Unit,
     onCopyMagnet: (String) -> Unit,
     onSetFilePriority: (Int, Boolean) -> Unit,
+    onSetRateLimits: (Int, Int) -> Unit,
+    onRequestPatronUpgrade: () -> Unit,
     onRemoveKeepFiles: () -> Unit,
     onRemoveDeleteFiles: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by remember { mutableIntStateOf(0) }
     var confirmDeleteFiles by remember { mutableStateOf(false) }
+    var showRateLimitDialog by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -119,11 +127,19 @@ fun TorrentDetailsSheet(
             when (selectedTab) {
                 0 -> OverviewTab(
                     details = details,
+                    isPatron = isPatron,
                     onTogglePause = onTogglePause,
                     onStopSeeding = onStopSeeding,
                     onToggleSequential = onToggleSequential,
                     onForceRecheck = onForceRecheck,
                     onCopyMagnet = onCopyMagnet,
+                    onOpenRateLimits = {
+                        if (isPatron) {
+                            showRateLimitDialog = true
+                        } else {
+                            onRequestPatronUpgrade()
+                        }
+                    },
                     onRemoveKeepFiles = {
                         onRemoveKeepFiles()
                         onDismiss()
@@ -168,17 +184,31 @@ fun TorrentDetailsSheet(
             }
         )
     }
+
+    if (showRateLimitDialog) {
+        RateLimitsDialog(
+            initialDownloadKBps = details.downloadLimitKBps,
+            initialUploadKBps = details.uploadLimitKBps,
+            onDismiss = { showRateLimitDialog = false },
+            onSave = { dl, ul ->
+                onSetRateLimits(dl, ul)
+                showRateLimitDialog = false
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OverviewTab(
     details: TorrentDetails,
+    isPatron: Boolean,
     onTogglePause: () -> Unit,
     onStopSeeding: () -> Unit,
     onToggleSequential: () -> Unit,
     onForceRecheck: () -> Unit,
     onCopyMagnet: (String) -> Unit,
+    onOpenRateLimits: () -> Unit,
     onRemoveKeepFiles: () -> Unit,
     onRequestDeleteFiles: () -> Unit
 ) {
@@ -269,6 +299,63 @@ private fun OverviewTab(
                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text("Copy Magnet")
+                }
+            }
+        }
+
+        Surface(
+            onClick = onOpenRateLimits,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Speed,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = if (isPatron) "Speed Limits" else "Speed Limits (Patron)",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        val dlText = if (details.downloadLimitKBps > 0) "${details.downloadLimitKBps} KB/s" else "Unlimited"
+                        val ulText = if (details.uploadLimitKBps > 0) "${details.uploadLimitKBps} KB/s" else "Unlimited"
+                        Text(
+                            text = "DL: $dlText · UL: $ulText",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (!isPatron) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = LeanColors.AmberAccent.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = "PATRON",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = LeanColors.AmberAccent
+                        )
+                    }
                 }
             }
         }
@@ -459,4 +546,68 @@ private fun TrackersTab(
             }
         }
     }
+}
+
+@Composable
+private fun RateLimitsDialog(
+    initialDownloadKBps: Int,
+    initialUploadKBps: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int, Int) -> Unit
+) {
+    var dlInput by remember(initialDownloadKBps) {
+        mutableStateOf(if (initialDownloadKBps > 0) initialDownloadKBps.toString() else "")
+    }
+    var ulInput by remember(initialUploadKBps) {
+        mutableStateOf(if (initialUploadKBps > 0) initialUploadKBps.toString() else "")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("Per-Torrent Speed Limits") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Set 0 or leave blank for Unlimited.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = dlInput,
+                    onValueChange = { dlInput = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Max Download (KB/s)") },
+                    placeholder = { Text("0 (Unlimited)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = ulInput,
+                    onValueChange = { ulInput = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Max Upload (KB/s)") },
+                    placeholder = { Text("0 (Unlimited)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val dl = dlInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    val ul = ulInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    onSave(dl, ul)
+                }
+            ) {
+                Text("Apply")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }

@@ -25,6 +25,26 @@ object LeanColors {
     val TextSecondary = Color(0xFF94A3B8)
 }
 
+enum class AccentTheme(
+    val id: String,
+    val label: String,
+    val primary: Color,
+    val secondary: Color,
+    val requiresPatron: Boolean
+) {
+    EMERALD_CYAN("emerald_cyan", "Emerald / Cyan", Color(0xFF2DD4BF), Color(0xFF38BDF8), false),
+    PHOSPHOR_AMBER("phosphor_amber", "Phosphor Amber", Color(0xFFF59E0B), Color(0xFFD97706), true),
+    CRIMSON_HUD("crimson_hud", "Crimson HUD", Color(0xFFEF4444), Color(0xFFDC2626), true),
+    ULTRAVIOLET("ultraviolet", "Ultraviolet", Color(0xFFA855F7), Color(0xFF7C3AED), true),
+    STEALTH_MONO("stealth_mono", "Stealth Mono", Color(0xFFE5E7EB), Color(0xFF9CA3AF), true);
+
+    companion object {
+        fun fromId(id: String?): AccentTheme {
+            return entries.firstOrNull { it.id == id } ?: EMERALD_CYAN
+        }
+    }
+}
+
 private val LightColors = lightColorScheme(
     primary = Color(0xFF0F766E),
     onPrimary = Color.White,
@@ -80,10 +100,11 @@ private val AmoledColors = DarkColors.copy(
 fun LeanTorrentTheme(
     darkTheme: Boolean = true,
     amoled: Boolean = false,
+    accentTheme: AccentTheme = AccentTheme.EMERALD_CYAN,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val baseScheme = when {
         amoled -> AmoledColors
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
@@ -91,6 +112,26 @@ fun LeanTorrentTheme(
         }
         darkTheme -> DarkColors
         else -> LightColors
+    }
+
+    val colorScheme = if (darkTheme && !dynamicColor) {
+        val onAccent = if (accentTheme == AccentTheme.CRIMSON_HUD) {
+            Color.White
+        } else {
+            Color(0xFF0B0F14)
+        }
+        baseScheme.copy(
+            primary = accentTheme.primary,
+            onPrimary = onAccent,
+            primaryContainer = accentTheme.primary.copy(alpha = 0.18f),
+            onPrimaryContainer = accentTheme.primary,
+            secondary = accentTheme.secondary,
+            onSecondary = onAccent,
+            secondaryContainer = accentTheme.secondary.copy(alpha = 0.16f),
+            onSecondaryContainer = accentTheme.secondary
+        )
+    } else {
+        baseScheme
     }
 
     MaterialTheme(

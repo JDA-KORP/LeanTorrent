@@ -26,7 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iniquity.leantorrent.billing.BillingManager
 import com.iniquity.leantorrent.engine.TorrentEngine
 import com.iniquity.leantorrent.service.TorrentForegroundService
+import com.iniquity.leantorrent.ui.IconManager
 import com.iniquity.leantorrent.ui.LeanTorrentScreen
+import com.iniquity.leantorrent.ui.theme.AccentTheme
 import com.iniquity.leantorrent.ui.theme.LeanTorrentTheme
 import java.io.File
 
@@ -73,8 +75,10 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                sniffClipboardForMagnet()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> sniffClipboardForMagnet()
+                Lifecycle.Event.ON_STOP -> TorrentEngine.saveAllResumeDataNow()
+                else -> Unit
             }
         })
 
@@ -83,18 +87,31 @@ class MainActivity : ComponentActivity() {
             val isAllPaused by TorrentEngine.isAllPaused.collectAsStateWithLifecycle()
             val settings by TorrentEngine.settings.collectAsStateWithLifecycle()
             val isPro by BillingManager.isPro.collectAsStateWithLifecycle()
-            val proPrice by BillingManager.proPrice.collectAsStateWithLifecycle()
+            val isPatron by BillingManager.isPatron.collectAsStateWithLifecycle()
+            val tierPrices by BillingManager.tierPrices.collectAsStateWithLifecycle()
+            val debugOverride by BillingManager.debugOverride.collectAsStateWithLifecycle()
             val billingError by BillingManager.billingError.collectAsStateWithLifecycle()
             val guardPauseReason by TorrentEngine.guardPauseReason.collectAsStateWithLifecycle()
             val lastError by TorrentEngine.lastError.collectAsStateWithLifecycle()
 
-            LeanTorrentTheme(amoled = isPro && settings.amoledTheme) {
+            val activeAccent = if (isPatron) {
+                AccentTheme.fromId(settings.accentThemeId)
+            } else {
+                AccentTheme.EMERALD_CYAN
+            }
+
+            LeanTorrentTheme(
+                amoled = isPro && settings.amoledTheme,
+                accentTheme = activeAccent
+            ) {
                 LeanTorrentScreen(
                     torrents = torrents,
                     isAllPaused = isAllPaused,
                     settings = settings,
                     isPro = isPro,
-                    proPrice = proPrice,
+                    isPatron = isPatron,
+                    tierPrices = tierPrices,
+                    debugOverride = debugOverride,
                     guardPauseReason = guardPauseReason,
                     clipboardMagnet = clipboardMagnet,
                     lastError = lastError ?: billingError,
@@ -121,6 +138,9 @@ class MainActivity : ComponentActivity() {
                     onSetFilePriority = { hash, fileIndex, enabled ->
                         TorrentEngine.setFilePriority(hash, fileIndex, enabled)
                     },
+                    onSetRateLimits = { hash, dl, ul ->
+                        TorrentEngine.setTorrentRateLimits(hash, dl, ul)
+                    },
                     onCopyMagnet = { magnet ->
                         copyMagnetToClipboard(magnet)
                     },
@@ -146,8 +166,11 @@ class MainActivity : ComponentActivity() {
                         lastDismissedMagnet = clipboardMagnet
                         clipboardMagnet = null
                     },
-                    onUpgradeToPro = {
-                        BillingManager.launchPurchaseFlow(this)
+                    onPurchaseTier = { tier ->
+                        BillingManager.launchPurchaseFlow(this, tier.productId)
+                    },
+                    onSelectDebugOverride = { override ->
+                        BillingManager.setDebugOverride(override)
                     },
                     onSaveOutgoingInterfaces = { ifaces ->
                         TorrentEngine.updateOutgoingInterfaces(ifaces)
@@ -163,6 +186,13 @@ class MainActivity : ComponentActivity() {
                     },
                     onSaveAutoFilterJunk = { enabled ->
                         TorrentEngine.updateAutoFilterJunkFiles(enabled)
+                    },
+                    onSaveAccentTheme = { id ->
+                        TorrentEngine.updateAccentTheme(id)
+                    },
+                    onSelectLauncherIcon = { option ->
+                        TorrentEngine.updateLauncherIcon(option.id)
+                        IconManager.applyLauncherIcon(this, option)
                     },
                     onPickSafFolder = {
                         openSafTreeLauncher.launch(null)

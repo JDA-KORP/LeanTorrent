@@ -13,9 +13,35 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.iniquity.leantorrent.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+enum class ProTier(
+    val productId: String,
+    val title: String,
+    val fallbackPrice: String,
+    val isPatronTier: Boolean
+) {
+    SUPPORTER("leantorrent_pro_supporter", "Supporter", "$1.99", false),
+    PRO("leantorrent_pro", "Standard Pro", "$3.99", false),
+    BACKER("leantorrent_pro_backer", "Backer", "$7.99", true),
+    PATRON("leantorrent_pro_patron", "Patron", "$14.99", true);
+
+    companion object {
+        val ALL_PRODUCT_IDS: Set<String> = entries.map { it.productId }.toSet()
+        val PATRON_PRODUCT_IDS: Set<String> =
+            entries.filter { it.isPatronTier }.map { it.productId }.toSet()
+    }
+}
+
+enum class DebugTierOverride {
+    REAL,
+    FREE,
+    PRO,
+    PATRON
+}
 
 object BillingManager {
 
@@ -29,14 +55,20 @@ object BillingManager {
 
     private lateinit var billingClient: BillingClient
 
-    @Volatile
-    private var proProductDetails: ProductDetails? = null
+    private val productDetailsMap = mutableMapOf<String, ProductDetails>()
+    private val ownedProductIds = mutableSetOf<String>()
 
     private val _isPro = MutableStateFlow(false)
     val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
-    private val _proPrice = MutableStateFlow<String?>(null)
-    val proPrice: StateFlow<String?> = _proPrice.asStateFlow()
+    private val _isPatron = MutableStateFlow(false)
+    val isPatron: StateFlow<Boolean> = _isPatron.asStateFlow()
+
+    private val _tierPrices = MutableStateFlow<Map<String, String>>(emptyMap())
+    val tierPrices: StateFlow<Map<String, String>> = _tierPrices.asStateFlow()
+
+    private val _debugOverride = MutableStateFlow(DebugTierOverride.REAL)
+    val debugOverride: StateFlow<DebugTierOverride> = _debugOverride.asStateFlow()
 
     private val _billingError = MutableStateFlow<String?>(null)
     val billingError: StateFlow<String?> = _billingError.asStateFlow()
@@ -45,6 +77,7 @@ object BillingManager {
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 purchases?.forEach { handlePurchase(it) }
+                recomputeEntitlements()
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit
             else -> {
@@ -69,14 +102,14 @@ object BillingManager {
         connectAndQuery()
     }
 
-    fun launchPurchaseFlow(activity: Activity) {
+    fun launchPurchaseFlow(activity: Activity, productId: String = PRO_PRODUCT_ID) {
         if (!initialized) {
             initialize(activity.applicationContext)
         }
-        val details = proProductDetails
+        val details = productDetailsMap[productId]
         if (details == null) {
             connectAndQuery()
-            _billingError.value = "Play Store product details unavailable"
+            _billingError.value = "Play Store product details unavailable for $productId"
             return
         }
         val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -86,6 +119,12 @@ object BillingManager {
             .setProductDetailsParamsList(listOf(productDetailsParams))
             .build()
         billingClient.launchBillingFlow(activity, flowParams)
+    }
+
+    fun setDebugOverride(override: DebugTierOverride) {
+        if (!BuildConfig.DEBUG) return
+        _debugOverride.value = override
+        recomputeEntitlements()
     }
 
     fun clearError() {
@@ -112,22 +151,26 @@ object BillingManager {
     }
 
     private fun queryProductDetails() {
-        val productList = listOf(
+        val productList = ProTier.entries.map { tier ->
             QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRO_PRODUCT_ID)
+                .setProductId(tier.productId)
                 .setProductType(BillingClient.ProductType.INAPP)
                 .build()
-        )
+        }
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(productList)
             .build()
 
         billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                val details = queryProductDetailsResult.productDetailsList
-                    .firstOrNull { it.productId == PRO_PRODUCT_ID }
-                proProductDetails = details
-                _proPrice.value = details?.oneTimePurchaseOfferDetails?.formattedPrice
+                val updatedPrices = mutableMapOf<String, String>()
+                for (details in queryProductDetailsResult.productDetailsList) {
+                    productDetailsMap[details.productId] = details
+                    details.oneTimePurchaseOfferDetails?.formattedPrice?.let { price ->
+                        updatedPrices[details.productId] = price
+                    }
+                }
+                _tierPrices.value = updatedPrices
             }
         }
     }
@@ -139,22 +182,21 @@ object BillingManager {
 
         billingClient.queryPurchasesAsync(params) { billingResult, purchases ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                var verifiedPro = false
+                synchronized(ownedProductIds) {
+                    ownedProductIds.clear()
+                }
                 for (purchase in purchases) {
-                    if (handlePurchase(purchase)) {
-                        verifiedPro = true
-                    }
+                    handlePurchase(purchase)
                 }
-                if (!verifiedPro) {
-                    _isPro.value = false
-                }
+                recomputeEntitlements()
             }
         }
     }
 
-    private fun handlePurchase(purchase: Purchase): Boolean {
-        if (!purchase.products.contains(PRO_PRODUCT_ID)) return false
-        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return false
+    private fun handlePurchase(purchase: Purchase) {
+        val matchingProducts = purchase.products.filter { it in ProTier.ALL_PRODUCT_IDS }
+        if (matchingProducts.isEmpty()) return
+        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
 
         val validSignature = BillingSecurity.verifyPurchase(
             base64PublicKey = PLAY_LICENSE_KEY_BASE64,
@@ -163,7 +205,7 @@ object BillingManager {
         )
         if (!validSignature) {
             _billingError.value = "Purchase signature verification failed"
-            return false
+            return
         }
 
         if (!purchase.isAcknowledged) {
@@ -172,7 +214,10 @@ object BillingManager {
                 .build()
             billingClient.acknowledgePurchase(ackParams) { ackResult ->
                 if (ackResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    _isPro.value = true
+                    synchronized(ownedProductIds) {
+                        ownedProductIds.addAll(matchingProducts)
+                    }
+                    recomputeEntitlements()
                 } else {
                     _billingError.value = ackResult.debugMessage.ifBlank {
                         "Failed to acknowledge purchase"
@@ -180,8 +225,36 @@ object BillingManager {
                 }
             }
         } else {
-            _isPro.value = true
+            synchronized(ownedProductIds) {
+                ownedProductIds.addAll(matchingProducts)
+            }
         }
-        return true
+    }
+
+    private fun recomputeEntitlements() {
+        if (BuildConfig.DEBUG) {
+            when (_debugOverride.value) {
+                DebugTierOverride.FREE -> {
+                    _isPro.value = false
+                    _isPatron.value = false
+                    return
+                }
+                DebugTierOverride.PRO -> {
+                    _isPro.value = true
+                    _isPatron.value = false
+                    return
+                }
+                DebugTierOverride.PATRON -> {
+                    _isPro.value = true
+                    _isPatron.value = true
+                    return
+                }
+                DebugTierOverride.REAL -> Unit
+            }
+        }
+
+        val snapshot = synchronized(ownedProductIds) { ownedProductIds.toSet() }
+        _isPro.value = snapshot.any { it in ProTier.ALL_PRODUCT_IDS }
+        _isPatron.value = snapshot.any { it in ProTier.PATRON_PRODUCT_IDS }
     }
 }

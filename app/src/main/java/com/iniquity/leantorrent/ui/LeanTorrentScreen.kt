@@ -66,6 +66,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.billing.DebugTierOverride
+import com.iniquity.leantorrent.billing.ProTier
 import com.iniquity.leantorrent.engine.EngineSettings
 import com.iniquity.leantorrent.engine.TorrentDetails
 import com.iniquity.leantorrent.engine.TorrentStatusItem
@@ -86,7 +88,9 @@ fun LeanTorrentScreen(
     isAllPaused: Boolean,
     settings: EngineSettings,
     isPro: Boolean,
-    proPrice: String?,
+    isPatron: Boolean,
+    tierPrices: Map<String, String>,
+    debugOverride: DebugTierOverride,
     guardPauseReason: String?,
     clipboardMagnet: String?,
     lastError: String?,
@@ -97,6 +101,7 @@ fun LeanTorrentScreen(
     onForceRecheck: (String) -> Unit,
     onForceReannounce: (String) -> Unit,
     onSetFilePriority: (String, Int, Boolean) -> Unit,
+    onSetRateLimits: (String, Int, Int) -> Unit,
     onCopyMagnet: (String) -> Unit,
     onGetTorrentDetails: (String) -> TorrentDetails?,
     onOpenVideo: (String) -> Unit,
@@ -104,18 +109,22 @@ fun LeanTorrentScreen(
     onAddMagnet: (String) -> Unit,
     onPickTorrentFile: () -> Unit,
     onDismissClipboardMagnet: () -> Unit,
-    onUpgradeToPro: () -> Unit,
+    onPurchaseTier: (ProTier) -> Unit,
+    onSelectDebugOverride: (DebugTierOverride) -> Unit,
     onSaveOutgoingInterfaces: (String) -> Unit,
     onSaveWifiOnly: (Boolean) -> Unit,
     onSaveBatteryThreshold: (Int) -> Unit,
     onSaveAmoledTheme: (Boolean) -> Unit,
     onSaveAutoFilterJunk: (Boolean) -> Unit,
+    onSaveAccentTheme: (String) -> Unit,
+    onSelectLauncherIcon: (LauncherIconOption) -> Unit,
     onPickSafFolder: () -> Unit,
     onClearSafFolder: () -> Unit,
     onClearError: () -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showUpgradeDialog by remember { mutableStateOf(false) }
     var selectedTorrentHash by remember { mutableStateOf<String?>(null) }
     var detailsRefreshTick by remember { mutableIntStateOf(0) }
     val sheetScope = rememberCoroutineScope()
@@ -145,7 +154,7 @@ fun LeanTorrentScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
-                title = { LeanTorrentHeaderBrand() },
+                title = { LeanTorrentHeaderBrand(isPatron = isPatron) },
                 actions = {
                     IconButton(onClick = { showSettingsDialog = true }) {
                         Icon(
@@ -262,16 +271,30 @@ fun LeanTorrentScreen(
         SettingsDialog(
             settings = settings,
             isPro = isPro,
-            proPrice = proPrice,
+            isPatron = isPatron,
+            debugOverride = debugOverride,
             onDismiss = { showSettingsDialog = false },
-            onUpgradeToPro = onUpgradeToPro,
+            onUpgradeToPro = { showUpgradeDialog = true },
+            onSelectDebugOverride = onSelectDebugOverride,
             onSaveOutgoingInterfaces = onSaveOutgoingInterfaces,
             onSaveWifiOnly = onSaveWifiOnly,
             onSaveBatteryThreshold = onSaveBatteryThreshold,
             onSaveAmoledTheme = onSaveAmoledTheme,
             onSaveAutoFilterJunk = onSaveAutoFilterJunk,
+            onSaveAccentTheme = onSaveAccentTheme,
+            onSelectLauncherIcon = onSelectLauncherIcon,
             onPickSafFolder = onPickSafFolder,
             onClearSafFolder = onClearSafFolder
+        )
+    }
+
+    if (showUpgradeDialog) {
+        ProUpgradeDialog(
+            tierPrices = tierPrices,
+            isPro = isPro,
+            isPatron = isPatron,
+            onDismiss = { showUpgradeDialog = false },
+            onSelectTier = onPurchaseTier
         )
     }
 
@@ -293,6 +316,7 @@ fun LeanTorrentScreen(
             }
             TorrentDetailsSheet(
                 details = details,
+                isPatron = isPatron,
                 onDismiss = { selectedTorrentHash = null },
                 onTogglePause = {
                     onToggleTorrentPause(hash)
@@ -319,6 +343,11 @@ fun LeanTorrentScreen(
                     onSetFilePriority(hash, fileIdx, enabled)
                     triggerRefresh()
                 },
+                onSetRateLimits = { dl, ul ->
+                    onSetRateLimits(hash, dl, ul)
+                    triggerRefresh()
+                },
+                onRequestPatronUpgrade = { showUpgradeDialog = true },
                 onRemoveKeepFiles = { onRemoveTorrent(hash, false) },
                 onRemoveDeleteFiles = { onRemoveTorrent(hash, true) }
             )
