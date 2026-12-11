@@ -1,0 +1,161 @@
+package com.iniquity.leantorrent.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun LeanTorrentEmblem(
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.055f
+
+        // Deep obsidian badge container with subtle cyan/teal border
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF121821), Color(0xFF0B0F14))
+            ),
+            topLeft = Offset.Zero,
+            size = Size(w, h),
+            cornerRadius = CornerRadius(w * 0.24f, w * 0.24f)
+        )
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF2DD4BF), Color(0xFF38BDF8))
+            ),
+            topLeft = Offset(stroke * 0.5f, stroke * 0.5f),
+            size = Size(w - stroke, h - stroke),
+            cornerRadius = CornerRadius(w * 0.24f, w * 0.24f),
+            style = Stroke(width = stroke * 0.75f)
+        )
+
+        // Geometric hexagon mesh frame
+        val hexPath = Path().apply {
+            moveTo(w * 0.50f, h * 0.16f)
+            lineTo(w * 0.80f, h * 0.33f)
+            lineTo(w * 0.80f, h * 0.67f)
+            lineTo(w * 0.50f, h * 0.84f)
+            lineTo(w * 0.20f, h * 0.67f)
+            lineTo(w * 0.20f, h * 0.33f)
+            close()
+        }
+        drawPath(
+            path = hexPath,
+            color = Color(0xFF1F2937),
+            style = Stroke(width = stroke * 0.7f, join = StrokeJoin.Round)
+        )
+
+        // Interlocking directional transfer chevrons (download + uplink accent)
+        val primaryChevron = Path().apply {
+            moveTo(w * 0.33f, h * 0.43f)
+            lineTo(w * 0.50f, h * 0.60f)
+            lineTo(w * 0.67f, h * 0.43f)
+        }
+        drawPath(
+            path = primaryChevron,
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF38BDF8), Color(0xFF34D399))
+            ),
+            style = Stroke(
+                width = stroke * 1.25f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+
+        val secondaryChevron = Path().apply {
+            moveTo(w * 0.37f, h * 0.59f)
+            lineTo(w * 0.50f, h * 0.72f)
+            lineTo(w * 0.63f, h * 0.59f)
+        }
+        drawPath(
+            path = secondaryChevron,
+            color = Color(0xFF2DD4BF),
+            style = Stroke(
+                width = stroke * 1.05f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+
+        // Vertical spine + mesh node dots
+        drawLine(
+            color = Color(0xFF34D399),
+            start = Offset(w * 0.50f, h * 0.28f),
+            end = Offset(w * 0.50f, h * 0.58f),
+            strokeWidth = stroke * 1.1f,
+            cap = StrokeCap.Round
+        )
+
+        val nodeRadius = w * 0.048f
+        drawCircle(color = Color(0xFF38BDF8), radius = nodeRadius, center = Offset(w * 0.50f, h * 0.24f))
+        drawCircle(color = Color(0xFF2DD4BF), radius = nodeRadius * 0.85f, center = Offset(w * 0.26f, h * 0.37f))
+        drawCircle(color = Color(0xFF34D399), radius = nodeRadius * 0.85f, center = Offset(w * 0.74f, h * 0.37f))
+    }
+}
+
+@Composable
+fun LeanTorrentWordmark(modifier: Modifier = Modifier) {
+    Text(
+        text = buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.5).sp
+                )
+            ) {
+                append("Lean")
+            }
+            withStyle(
+                SpanStyle(
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp
+                )
+            ) {
+                append("Torrent")
+            }
+        },
+        style = MaterialTheme.typography.titleLarge,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun LeanTorrentHeaderBrand(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LeanTorrentEmblem(size = 30.dp)
+        LeanTorrentWordmark()
+    }
+}

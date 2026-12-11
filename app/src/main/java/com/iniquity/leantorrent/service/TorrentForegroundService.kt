@@ -1,0 +1,204 @@
+package com.iniquity.leantorrent.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import com.iniquity.leantorrent.MainActivity
+import com.iniquity.leantorrent.engine.TorrentEngine
+import com.iniquity.leantorrent.engine.TorrentStatusItem
+import com.iniquity.leantorrent.util.formatSpeed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class TorrentForegroundService : Service() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        TorrentEngine.initialize(applicationContext)
+        createNotificationChannel()
+        startForeground(NOTIFICATION_ID, buildNotification(emptyList(), false))
+        observeEngineState()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_PAUSE_ALL -> TorrentEngine.pauseAll()
+            ACTION_RESUME_ALL -> TorrentEngine.resumeAll()
+            ACTION_STOP -> {
+                TorrentEngine.pauseAll()
+                releaseLocks()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        releaseLocks()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun observeEngineState() {
+        serviceScope.launch {
+            combine(TorrentEngine.torrents, TorrentEngine.isAllPaused) { torrents, allPaused ->
+                torrents to allPaused
+            }.collect { (torrents, allPaused) ->
+                val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused
+                if (hasActiveTransfer) {
+                    acquireLocks()
+                } else {
+                    releaseLocks()
+                }
+
+                val notificationManager =
+                    getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                notificationManager.notify(NOTIFICATION_ID, buildNotification(torrents, allPaused))
+            }
+        }
+    }
+
+    private fun acquireLocks() {
+        if (wakeLock == null) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG).apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } else if (wakeLock?.isHeld == false) {
+            wakeLock?.acquire()
+        }
+
+        if (wifiLock == null) {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            @Suppress("DEPRECATION")
+            val lockMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = wm.createWifiLock(lockMode, WIFI_LOCK_TAG).apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } else if (wifiLock?.isHeld == false) {
+            wifiLock?.acquire()
+        }
+    }
+
+    private fun releaseLocks() {
+        if (wakeLock?.isHeld == true) {
+            wakeLock?.release()
+        }
+        if (wifiLock?.isHeld == true) {
+            wifiLock?.release()
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Active Torrents",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Shows active download and upload speeds"
+                setShowBadge(false)
+            }
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(torrents: List<TorrentStatusItem>, allPaused: Boolean): Notification {
+        val totalDown = torrents.sumOf { it.downloadRateBytes }
+        val totalUp = torrents.sumOf { it.uploadRateBytes }
+        val activeCount = torrents.count { !it.isPaused }
+
+        val contentText = when {
+            torrents.isEmpty() -> "Idle — no active torrents"
+            allPaused || activeCount == 0 -> "Paused (${torrents.size} queued)"
+            else -> "$activeCount active • ↓ ${formatSpeed(totalDown)} • ↑ ${formatSpeed(totalUp)}"
+        }
+
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val toggleAction = if (allPaused) ACTION_RESUME_ALL else ACTION_PAUSE_ALL
+        val toggleLabel = if (allPaused) "Resume" else "Pause"
+        val togglePendingIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, TorrentForegroundService::class.java).setAction(toggleAction),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, TorrentForegroundService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("LeanTorrent")
+            .setContentText(contentText)
+            .setContentIntent(openAppIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(0, toggleLabel, togglePendingIntent)
+            .addAction(0, "Stop", stopPendingIntent)
+            .build()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "leantorrent_transfers"
+        const val NOTIFICATION_ID = 1001
+        const val ACTION_START = "com.iniquity.leantorrent.action.START"
+        const val ACTION_PAUSE_ALL = "com.iniquity.leantorrent.action.PAUSE_ALL"
+        const val ACTION_RESUME_ALL = "com.iniquity.leantorrent.action.RESUME_ALL"
+        const val ACTION_STOP = "com.iniquity.leantorrent.action.STOP"
+
+        private const val WAKE_LOCK_TAG = "LeanTorrent:TransferWakeLock"
+        private const val WIFI_LOCK_TAG = "LeanTorrent:TransferWifiLock"
+
+        fun start(context: Context) {
+            val intent = Intent(context, TorrentForegroundService::class.java).setAction(ACTION_START)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+    }
+}
