@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -74,6 +73,7 @@ import com.iniquity.leantorrent.engine.TorrentStatusItem
 import com.iniquity.leantorrent.engine.TorrentTransferState
 import com.iniquity.leantorrent.ui.components.LeanTorrentEmblem
 import com.iniquity.leantorrent.ui.components.LeanTorrentHeaderBrand
+import com.iniquity.leantorrent.ui.components.StatusPill
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import com.iniquity.leantorrent.util.formatEta
@@ -671,36 +671,6 @@ private fun TorrentCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(label: String, color: Color) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = color.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.4f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                ),
-                color = color
             )
         }
     }

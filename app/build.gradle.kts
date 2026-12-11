@@ -23,8 +23,8 @@ android {
         applicationId = "com.iniquity.leantorrent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.2.0"
+        versionCode = 11
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -98,7 +98,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.documentfile)
@@ -111,5 +110,4 @@ dependencies {
     implementation(libs.libtorrent4j.android.arm64)
 
     testImplementation(libs.junit)
-    debugImplementation(libs.androidx.ui.tooling)
 }

@@ -421,35 +421,34 @@ object TorrentEngine {
         }
     }
 
-    fun togglePause(infoHash: String) {
+    private fun withValidHandle(
+        infoHash: String,
+        saveResume: Boolean = false,
+        block: (TorrentHandle) -> Unit
+    ) {
         scope.launch {
             val handle = findHandle(infoHash) ?: return@launch
             if (!handle.isValid) return@launch
-            if (isHandlePaused(handle)) {
-                resumeTorrentInternal(infoHash, handle)
-            } else {
-                pauseTorrentInternal(infoHash, handle)
-            }
+            block(handle)
+            if (saveResume) requestSaveResumeData(handle)
             refreshTorrentsSnapshot()
         }
     }
 
-    fun pauseTorrent(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
-            pauseTorrentInternal(infoHash, handle)
-            refreshTorrentsSnapshot()
-        }
-    }
-
-    fun resumeTorrent(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
+    fun togglePause(infoHash: String) = withValidHandle(infoHash) { handle ->
+        if (isHandlePaused(handle)) {
             resumeTorrentInternal(infoHash, handle)
-            refreshTorrentsSnapshot()
+        } else {
+            pauseTorrentInternal(infoHash, handle)
         }
+    }
+
+    fun pauseTorrent(infoHash: String) = withValidHandle(infoHash) { handle ->
+        pauseTorrentInternal(infoHash, handle)
+    }
+
+    fun resumeTorrent(infoHash: String) = withValidHandle(infoHash) { handle ->
+        resumeTorrentInternal(infoHash, handle)
     }
 
     private fun pauseTorrentInternal(infoHash: String, handle: TorrentHandle) {
@@ -547,53 +546,28 @@ object TorrentEngine {
         }
     }
 
-    fun stopSeeding(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
-            pauseTorrentInternal(infoHash, handle)
-            refreshTorrentsSnapshot()
-        }
+    fun stopSeeding(infoHash: String) = withValidHandle(infoHash) { handle ->
+        pauseTorrentInternal(infoHash, handle)
     }
 
-    fun setFilePriority(infoHash: String, fileIndex: Int, enabled: Boolean) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
+    fun setFilePriority(infoHash: String, fileIndex: Int, enabled: Boolean) =
+        withValidHandle(infoHash, saveResume = true) { handle ->
             handle.filePriority(fileIndex, if (enabled) Priority.DEFAULT else Priority.IGNORE)
-            requestSaveResumeData(handle)
-            refreshTorrentsSnapshot()
         }
+
+    fun forceRecheck(infoHash: String) = withValidHandle(infoHash) { handle ->
+        handle.forceRecheck()
     }
 
-    fun forceRecheck(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
-            handle.forceRecheck()
-            refreshTorrentsSnapshot()
-        }
+    fun forceReannounce(infoHash: String) = withValidHandle(infoHash) { handle ->
+        handle.forceReannounce()
     }
 
-    fun forceReannounce(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
-            handle.forceReannounce()
-            refreshTorrentsSnapshot()
-        }
-    }
-
-    fun setTorrentRateLimits(infoHash: String, downloadLimitKBps: Int, uploadLimitKBps: Int) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
+    fun setTorrentRateLimits(infoHash: String, downloadLimitKBps: Int, uploadLimitKBps: Int) =
+        withValidHandle(infoHash, saveResume = true) { handle ->
             handle.setDownloadLimit(downloadLimitKBps.coerceAtLeast(0) * 1024)
             handle.setUploadLimit(uploadLimitKBps.coerceAtLeast(0) * 1024)
-            requestSaveResumeData(handle)
-            refreshTorrentsSnapshot()
         }
-    }
 
     fun getMagnetUri(infoHash: String): String? {
         val handle = findHandle(infoHash) ?: return null
@@ -682,25 +656,27 @@ object TorrentEngine {
         )
     }
 
-    fun toggleSequential(infoHash: String) {
-        scope.launch {
-            val handle = findHandle(infoHash) ?: return@launch
-            if (!handle.isValid) return@launch
+    fun toggleSequential(infoHash: String) =
+        withValidHandle(infoHash, saveResume = true) { handle ->
             if (isHandleSequential(handle)) {
                 handle.unsetFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
             } else {
                 handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
                 prioritizeEdgePieces(handle)
             }
-            requestSaveResumeData(handle)
-            refreshTorrentsSnapshot()
         }
+
+    private fun updateSetting(
+        transform: (EngineSettings) -> EngineSettings,
+        persist: suspend () -> Unit
+    ) {
+        _settings.value = transform(_settings.value)
+        scope.launch { persist() }
     }
 
     fun updateOutgoingInterfaces(interfaces: String) {
         val cleaned = interfaces.trim()
-        _settings.value = _settings.value.copy(outgoingInterfaces = cleaned)
-        scope.launch {
+        updateSetting({ it.copy(outgoingInterfaces = cleaned) }) {
             EnginePreferences.setOutgoingInterfaces(appContext, cleaned)
             if (initialized.get()) {
                 sessionManager.applySettings(buildSettingsPack(cleaned))
@@ -708,40 +684,32 @@ object TorrentEngine {
         }
     }
 
-    fun updateSafTreeUri(uri: String?) {
-        _settings.value = _settings.value.copy(safTreeUri = uri)
-        scope.launch {
+    fun updateSafTreeUri(uri: String?) =
+        updateSetting({ it.copy(safTreeUri = uri) }) {
             EnginePreferences.setSafTreeUri(appContext, uri)
         }
-    }
 
-    fun updateWifiOnly(enabled: Boolean) {
-        _settings.value = _settings.value.copy(wifiOnly = enabled)
-        scope.launch {
+    fun updateWifiOnly(enabled: Boolean) =
+        updateSetting({ it.copy(wifiOnly = enabled) }) {
             EnginePreferences.setWifiOnly(appContext, enabled)
             evaluateGuards()
         }
-    }
 
     fun updatePauseBelowBatteryPercent(percent: Int) {
         val clamped = percent.coerceIn(0, 100)
-        _settings.value = _settings.value.copy(pauseBelowBatteryPercent = clamped)
-        scope.launch {
+        updateSetting({ it.copy(pauseBelowBatteryPercent = clamped) }) {
             EnginePreferences.setPauseBelowBatteryPercent(appContext, clamped)
             evaluateGuards()
         }
     }
 
-    fun updateAmoledTheme(enabled: Boolean) {
-        _settings.value = _settings.value.copy(amoledTheme = enabled)
-        scope.launch {
+    fun updateAmoledTheme(enabled: Boolean) =
+        updateSetting({ it.copy(amoledTheme = enabled) }) {
             EnginePreferences.setAmoledTheme(appContext, enabled)
         }
-    }
 
-    fun updateAutoFilterJunkFiles(enabled: Boolean) {
-        _settings.value = _settings.value.copy(autoFilterJunkFiles = enabled)
-        scope.launch {
+    fun updateAutoFilterJunkFiles(enabled: Boolean) =
+        updateSetting({ it.copy(autoFilterJunkFiles = enabled) }) {
             EnginePreferences.setAutoFilterJunkFiles(appContext, enabled)
             if (enabled) {
                 for (hash in trackedHashes) {
@@ -750,21 +718,16 @@ object TorrentEngine {
                 }
             }
         }
-    }
 
-    fun updateAccentTheme(id: String) {
-        _settings.value = _settings.value.copy(accentThemeId = id)
-        scope.launch {
+    fun updateAccentTheme(id: String) =
+        updateSetting({ it.copy(accentThemeId = id) }) {
             EnginePreferences.setAccentThemeId(appContext, id)
         }
-    }
 
-    fun updateLauncherIcon(id: String) {
-        _settings.value = _settings.value.copy(launcherIconId = id)
-        scope.launch {
+    fun updateLauncherIcon(id: String) =
+        updateSetting({ it.copy(launcherIconId = id) }) {
             EnginePreferences.setLauncherIconId(appContext, id)
         }
-    }
 
     fun clearError() {
         _lastError.value = null

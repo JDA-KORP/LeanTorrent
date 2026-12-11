@@ -6,9 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.BuildConfig
 import com.iniquity.leantorrent.billing.DebugTierOverride
 import com.iniquity.leantorrent.engine.EngineSettings
+import com.iniquity.leantorrent.ui.components.BadgePill
+import com.iniquity.leantorrent.ui.components.SectionCard
+import com.iniquity.leantorrent.ui.components.SettingToggleRow
 import com.iniquity.leantorrent.ui.theme.AccentTheme
 import com.iniquity.leantorrent.ui.theme.LeanColors
 
@@ -179,139 +182,40 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingsSectionCard(title = "File Filtering") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FilterAlt,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = "Auto-skip junk files",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                Text(
-                                    text = "Deselect .exe, .url, and *sample* automatically",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = autoFilterJunk,
-                            onCheckedChange = { autoFilterJunk = it }
-                        )
-                    }
+                SectionCard(title = "File Filtering") {
+                    SettingToggleRow(
+                        icon = Icons.Default.FilterAlt,
+                        title = "Auto-skip junk files",
+                        subtitle = "Deselect .exe, .url, and *sample* automatically",
+                        checked = autoFilterJunk,
+                        onCheckedChange = { autoFilterJunk = it }
+                    )
                 }
 
-                SettingsSectionCard(title = "LeanTorrent Pro Controls") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (!isPro) Modifier.clickable(onClick = onUpgradeToPro) else Modifier
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DarkMode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "AMOLED Black (#000000)",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    if (!isPro) ProBadge()
-                                }
-                                Text(
-                                    text = "Pure black surfaces for OLED displays",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = isPro && amoledTheme,
-                            enabled = isPro,
-                            onCheckedChange = if (isPro) {
-                                { amoledTheme = it }
-                            } else {
-                                null
-                            }
-                        )
-                    }
+                SectionCard(title = "LeanTorrent Pro Controls") {
+                    SettingToggleRow(
+                        icon = Icons.Default.DarkMode,
+                        title = "AMOLED Black (#000000)",
+                        subtitle = "Pure black surfaces for OLED displays",
+                        checked = amoledTheme,
+                        onCheckedChange = { amoledTheme = it },
+                        locked = !isPro,
+                        badgeLabel = if (!isPro) "PRO" else null,
+                        onLockedClick = onUpgradeToPro
+                    )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (!isPro) Modifier.clickable(onClick = onUpgradeToPro) else Modifier
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "Wi-Fi Only",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    if (!isPro) ProBadge()
-                                }
-                                Text(
-                                    text = "Auto-pause on cellular or metered networks",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = isPro && wifiOnly,
-                            enabled = isPro,
-                            onCheckedChange = if (isPro) {
-                                { wifiOnly = it }
-                            } else {
-                                null
-                            }
-                        )
-                    }
+                    SettingToggleRow(
+                        icon = Icons.Default.Wifi,
+                        title = "Wi-Fi Only",
+                        subtitle = "Auto-pause on cellular or metered networks",
+                        checked = wifiOnly,
+                        onCheckedChange = { wifiOnly = it },
+                        locked = !isPro,
+                        badgeLabel = if (!isPro) "PRO" else null,
+                        onLockedClick = onUpgradeToPro
+                    )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
@@ -350,7 +254,7 @@ fun SettingsDialog(
                                         },
                                         style = MaterialTheme.typography.labelLarge
                                     )
-                                    if (!isPro) ProBadge()
+                                    if (!isPro) BadgePill(label = "PRO")
                                 }
                             }
                             Switch(
@@ -377,7 +281,7 @@ fun SettingsDialog(
                 }
 
                 if (BuildConfig.DEBUG) {
-                    SettingsSectionCard(title = "Debug Tier Preview") {
+                    SectionCard(title = "Debug Tier Preview") {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -394,7 +298,7 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingsSectionCard(title = "Patron Customization") {
+                SectionCard(title = "Patron Customization") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -408,7 +312,7 @@ fun SettingsDialog(
                             text = "HUD Accent Theme",
                             style = MaterialTheme.typography.labelLarge
                         )
-                        if (!isPatron) ProBadge(label = "PATRON")
+                        if (!isPatron) BadgePill(label = "PATRON")
                     }
 
                     FlowRow(
@@ -456,7 +360,7 @@ fun SettingsDialog(
                             text = "Launcher Icon",
                             style = MaterialTheme.typography.labelLarge
                         )
-                        if (!isPatron) ProBadge(label = "PATRON")
+                        if (!isPatron) BadgePill(label = "PATRON")
                     }
 
                     FlowRow(
@@ -481,7 +385,7 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingsSectionCard(title = "Network Interface") {
+                SectionCard(title = "Network Interface") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -513,7 +417,7 @@ fun SettingsDialog(
                     )
                 }
 
-                SettingsSectionCard(title = "Scoped Storage") {
+                SectionCard(title = "Scoped Storage") {
                     Text(
                         text = settings.defaultSavePath,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -551,7 +455,7 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingsSectionCard(title = "Privacy & Protocol") {
+                SectionCard(title = "Privacy & Protocol") {
                     OutlinedButton(
                         onClick = { showPrivacyPolicy = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -567,10 +471,34 @@ fun SettingsDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        ProtocolBadge("DHT: ON")
-                        ProtocolBadge("LSD: ON")
-                        ProtocolBadge("PEX: ON")
-                        ProtocolBadge("ZERO TELEMETRY")
+                        BadgePill(
+                            label = "DHT: ON",
+                            color = LeanColors.TealAccent,
+                            cornerRadius = 6.dp,
+                            fontWeight = FontWeight.Medium,
+                            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                        BadgePill(
+                            label = "LSD: ON",
+                            color = LeanColors.TealAccent,
+                            cornerRadius = 6.dp,
+                            fontWeight = FontWeight.Medium,
+                            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                        BadgePill(
+                            label = "PEX: ON",
+                            color = LeanColors.TealAccent,
+                            cornerRadius = 6.dp,
+                            fontWeight = FontWeight.Medium,
+                            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                        BadgePill(
+                            label = "ZERO TELEMETRY",
+                            color = LeanColors.TealAccent,
+                            cornerRadius = 6.dp,
+                            fontWeight = FontWeight.Medium,
+                            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                        )
                     }
                 }
             }
@@ -606,74 +534,6 @@ fun SettingsDialog(
 
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
-    }
-}
-
-@Composable
-private fun SettingsSectionCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.primary
-            )
-            content()
-        }
-    }
-}
-
-@Composable
-private fun ProBadge(label: String = "PRO") {
-    Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = LeanColors.AmberAccent.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.45f))
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold
-            ),
-            color = LeanColors.AmberAccent
-        )
-    }
-}
-
-@Composable
-private fun ProtocolBadge(label: String) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = LeanColors.TealAccent.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, LeanColors.TealAccent.copy(alpha = 0.35f))
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium
-            ),
-            color = LeanColors.TealAccent
-        )
     }
 }
 

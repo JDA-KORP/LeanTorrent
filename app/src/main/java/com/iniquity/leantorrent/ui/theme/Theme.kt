@@ -1,14 +1,9 @@
 package com.iniquity.leantorrent.ui.theme
 
-import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
 object LeanColors {
     val ObsidianBg = Color(0xFF0B0F14)
@@ -44,19 +39,6 @@ enum class AccentTheme(
         }
     }
 }
-
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF0F766E),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFCCFBF1),
-    onPrimaryContainer = Color(0xFF042F2E),
-    secondary = Color(0xFF0284C7),
-    onSecondary = Color.White,
-    background = Color(0xFFF8FAFC),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFE2E8F0),
-    outline = Color(0xFFCBD5E1)
-)
 
 private val DarkColors = darkColorScheme(
     primary = LeanColors.TealAccent,
@@ -98,41 +80,26 @@ private val AmoledColors = DarkColors.copy(
 
 @Composable
 fun LeanTorrentTheme(
-    darkTheme: Boolean = true,
     amoled: Boolean = false,
     accentTheme: AccentTheme = AccentTheme.EMERALD_CYAN,
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val baseScheme = when {
-        amoled -> AmoledColors
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
-
-    val colorScheme = if (darkTheme && !dynamicColor) {
-        val onAccent = if (accentTheme == AccentTheme.CRIMSON_HUD) {
-            Color.White
-        } else {
-            Color(0xFF0B0F14)
-        }
-        baseScheme.copy(
-            primary = accentTheme.primary,
-            onPrimary = onAccent,
-            primaryContainer = accentTheme.primary.copy(alpha = 0.18f),
-            onPrimaryContainer = accentTheme.primary,
-            secondary = accentTheme.secondary,
-            onSecondary = onAccent,
-            secondaryContainer = accentTheme.secondary.copy(alpha = 0.16f),
-            onSecondaryContainer = accentTheme.secondary
-        )
+    val baseScheme = if (amoled) AmoledColors else DarkColors
+    val onAccent = if (accentTheme == AccentTheme.CRIMSON_HUD) {
+        Color.White
     } else {
-        baseScheme
+        Color(0xFF0B0F14)
     }
+    val colorScheme = baseScheme.copy(
+        primary = accentTheme.primary,
+        onPrimary = onAccent,
+        primaryContainer = accentTheme.primary.copy(alpha = 0.18f),
+        onPrimaryContainer = accentTheme.primary,
+        secondary = accentTheme.secondary,
+        onSecondary = onAccent,
+        secondaryContainer = accentTheme.secondary.copy(alpha = 0.16f),
+        onSecondaryContainer = accentTheme.secondary
+    )
 
     MaterialTheme(
         colorScheme = colorScheme,

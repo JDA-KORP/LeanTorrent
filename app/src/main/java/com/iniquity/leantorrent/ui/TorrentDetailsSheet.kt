@@ -66,6 +66,7 @@ import com.iniquity.leantorrent.engine.TorrentFileItem
 import com.iniquity.leantorrent.engine.TorrentNameResolver
 import com.iniquity.leantorrent.engine.TorrentTrackerItem
 import com.iniquity.leantorrent.engine.TorrentTransferState
+import com.iniquity.leantorrent.ui.components.BadgePill
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import java.util.Locale
@@ -341,21 +342,7 @@ private fun OverviewTab(
                     }
                 }
                 if (!isPatron) {
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = LeanColors.AmberAccent.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.45f))
-                    ) {
-                        Text(
-                            text = "PATRON",
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = LeanColors.AmberAccent
-                        )
-                    }
+                    BadgePill(label = "PATRON")
                 }
             }
         }

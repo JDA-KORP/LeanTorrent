@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.billing.ProTier
+import com.iniquity.leantorrent.ui.components.BadgePill
 import com.iniquity.leantorrent.ui.theme.LeanColors
 
 @Composable
@@ -118,21 +119,7 @@ fun ProUpgradeDialog(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     if (tier.isPatronTier) {
-                                        Surface(
-                                            shape = RoundedCornerShape(4.dp),
-                                            color = LeanColors.AmberAccent.copy(alpha = 0.16f),
-                                            border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.5f))
-                                        ) {
-                                            Text(
-                                                text = "PATRON",
-                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontWeight = FontWeight.Bold
-                                                ),
-                                                color = LeanColors.AmberAccent
-                                            )
-                                        }
+                                        BadgePill(label = "PATRON")
                                     }
                                 }
                                 Text(
