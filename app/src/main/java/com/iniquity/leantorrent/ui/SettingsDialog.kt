@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AppShortcut
 import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FolderOpen
@@ -44,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,7 @@ fun SettingsDialog(
     onSaveBatteryThreshold: (Int) -> Unit,
     onSaveAmoledTheme: (Boolean) -> Unit,
     onSaveAutoFilterJunk: (Boolean) -> Unit,
+    onSaveAutoSortCompleted: (Boolean) -> Unit,
     onSaveAccentTheme: (String) -> Unit,
     onSelectLauncherIcon: (LauncherIconOption) -> Unit,
     onPickSafFolder: () -> Unit,
@@ -99,6 +102,9 @@ fun SettingsDialog(
     var autoFilterJunk by remember(settings.autoFilterJunkFiles) {
         mutableStateOf(settings.autoFilterJunkFiles)
     }
+    var autoSortCompleted by remember(settings.autoSortCompleted) {
+        mutableStateOf(settings.autoSortCompleted)
+    }
     var selectedAccentId by remember(settings.accentThemeId) {
         mutableStateOf(settings.accentThemeId)
     }
@@ -106,6 +112,13 @@ fun SettingsDialog(
         mutableStateOf(settings.launcherIconId)
     }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isPatron) {
+        if (!isPatron) {
+            selectedAccentId = AccentTheme.EMERALD_CYAN.id
+            selectedIconId = LauncherIconOption.DEFAULT.id
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -182,13 +195,21 @@ fun SettingsDialog(
                     }
                 }
 
-                SectionCard(title = "File Filtering") {
+                SectionCard(title = "File Filtering & Auto-Sort") {
                     SettingToggleRow(
                         icon = Icons.Default.FilterAlt,
                         title = "Auto-skip junk files",
                         subtitle = "Deselect .exe, .url, and *sample* automatically",
                         checked = autoFilterJunk,
                         onCheckedChange = { autoFilterJunk = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingToggleRow(
+                        icon = Icons.Default.Category,
+                        title = "Auto-Sort Completed Downloads",
+                        subtitle = "Sort into Video, Audio, Games, Books, or Other",
+                        checked = autoSortCompleted,
+                        onCheckedChange = { autoSortCompleted = it }
                     )
                 }
 
@@ -322,7 +343,7 @@ fun SettingsDialog(
                     ) {
                         AccentTheme.entries.forEach { theme ->
                             val allowed = !theme.requiresPatron || isPatron
-                            val selected = selectedAccentId == theme.id
+                            val selected = (selectedAccentId == theme.id) && allowed
                             FilterChip(
                                 selected = selected,
                                 onClick = {
@@ -371,7 +392,7 @@ fun SettingsDialog(
                         LauncherIconOption.entries.forEach { option ->
                             val allowed = option == LauncherIconOption.DEFAULT || isPatron
                             FilterChip(
-                                selected = selectedIconId == option.id,
+                                selected = (selectedIconId == option.id) && allowed,
                                 onClick = {
                                     if (allowed) {
                                         selectedIconId = option.id
@@ -508,16 +529,21 @@ fun SettingsDialog(
                 onClick = {
                     onSaveOutgoingInterfaces(ifaceInput)
                     onSaveAutoFilterJunk(autoFilterJunk)
+                    onSaveAutoSortCompleted(autoSortCompleted)
                     if (isPro) {
                         onSaveWifiOnly(wifiOnly)
                         onSaveBatteryThreshold(batteryThreshold)
                         onSaveAmoledTheme(amoledTheme)
                     }
-                    if (isPatron) {
-                        onSaveAccentTheme(selectedAccentId)
-                        if (selectedIconId != settings.launcherIconId) {
-                            onSelectLauncherIcon(LauncherIconOption.fromId(selectedIconId))
-                        }
+                    val accentToSave = if (isPatron) selectedAccentId else AccentTheme.EMERALD_CYAN.id
+                    onSaveAccentTheme(accentToSave)
+                    val iconToSave = if (isPatron) {
+                        LauncherIconOption.fromId(selectedIconId)
+                    } else {
+                        LauncherIconOption.DEFAULT
+                    }
+                    if (iconToSave.id != settings.launcherIconId) {
+                        onSelectLauncherIcon(iconToSave)
                     }
                     onDismiss()
                 }

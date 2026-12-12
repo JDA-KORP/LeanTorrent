@@ -1,5 +1,6 @@
 package com.iniquity.leantorrent.ui
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SlowMotionVideo
@@ -40,10 +42,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -71,15 +75,21 @@ import com.iniquity.leantorrent.engine.EngineSettings
 import com.iniquity.leantorrent.engine.TorrentDetails
 import com.iniquity.leantorrent.engine.TorrentStatusItem
 import com.iniquity.leantorrent.engine.TorrentTransferState
+import com.iniquity.leantorrent.ui.components.BadgePill
 import com.iniquity.leantorrent.ui.components.LeanTorrentEmblem
 import com.iniquity.leantorrent.ui.components.LeanTorrentHeaderBrand
 import com.iniquity.leantorrent.ui.components.StatusPill
+import java.io.File
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import com.iniquity.leantorrent.util.formatEta
 import com.iniquity.leantorrent.util.formatSpeed
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,11 +113,12 @@ fun LeanTorrentScreen(
     onSetFilePriority: (String, Int, Boolean) -> Unit,
     onSetRateLimits: (String, Int, Int) -> Unit,
     onCopyMagnet: (String) -> Unit,
-    onGetTorrentDetails: (String) -> TorrentDetails?,
+    onGetTorrentDetails: suspend (String) -> TorrentDetails?,
     onOpenVideo: (String) -> Unit,
     onRemoveTorrent: (String, Boolean) -> Unit,
     onAddMagnet: (String) -> Unit,
     onPickTorrentFile: () -> Unit,
+    onImportTorrentUri: (Uri) -> Unit,
     onDismissClipboardMagnet: () -> Unit,
     onPurchaseTier: (ProTier) -> Unit,
     onSelectDebugOverride: (DebugTierOverride) -> Unit,
@@ -116,6 +127,7 @@ fun LeanTorrentScreen(
     onSaveBatteryThreshold: (Int) -> Unit,
     onSaveAmoledTheme: (Boolean) -> Unit,
     onSaveAutoFilterJunk: (Boolean) -> Unit,
+    onSaveAutoSortCompleted: (Boolean) -> Unit,
     onSaveAccentTheme: (String) -> Unit,
     onSelectLauncherIcon: (LauncherIconOption) -> Unit,
     onPickSafFolder: () -> Unit,
@@ -123,21 +135,13 @@ fun LeanTorrentScreen(
     onClearError: () -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var showCreateTorrentSheet by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showUpgradeDialog by remember { mutableStateOf(false) }
+    var selectedMainTab by remember { mutableIntStateOf(0) }
     var selectedTorrentHash by remember { mutableStateOf<String?>(null) }
-    var detailsRefreshTick by remember { mutableIntStateOf(0) }
     val sheetScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    LaunchedEffect(selectedTorrentHash) {
-        if (selectedTorrentHash != null) {
-            while (true) {
-                delay(1000L)
-                detailsRefreshTick++
-            }
-        }
-    }
 
     LaunchedEffect(lastError) {
         if (!lastError.isNullOrBlank()) {
@@ -156,6 +160,21 @@ fun LeanTorrentScreen(
                 ),
                 title = { LeanTorrentHeaderBrand(isPatron = isPatron) },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            if (isPatron) {
+                                showCreateTorrentSheet = true
+                            } else {
+                                showUpgradeDialog = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PostAdd,
+                            contentDescription = "Create .torrent",
+                            tint = if (isPatron) MaterialTheme.colorScheme.primary else LeanColors.AmberAccent
+                        )
+                    }
                     IconButton(onClick = { showSettingsDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -182,8 +201,8 @@ fun LeanTorrentScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            val totalDown = torrents.sumOf { it.downloadRateBytes }
-            val totalUp = torrents.sumOf { it.uploadRateBytes }
+            val totalDown = remember(torrents) { torrents.sumOf { it.downloadRateBytes } }
+            val totalUp = remember(torrents) { torrents.sumOf { it.uploadRateBytes } }
 
             GlobalTelemetryStrip(
                 totalDownBytes = totalDown,
@@ -195,58 +214,109 @@ fun LeanTorrentScreen(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            AnimatedVisibility(visible = guardPauseReason != null) {
-                guardPauseReason?.let { reason ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = LeanColors.AmberAccent.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.4f))
-                    ) {
-                        Text(
-                            text = reason,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = LeanColors.AmberAccent
+            PrimaryTabRow(
+                selectedTabIndex = selectedMainTab,
+                containerColor = MaterialTheme.colorScheme.background
+            ) {
+                Tab(
+                    selected = selectedMainTab == 0,
+                    onClick = { selectedMainTab = 0 },
+                    text = { Text("Transfers") }
+                )
+                Tab(
+                    selected = selectedMainTab == 1,
+                    onClick = { selectedMainTab = 1 },
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Files")
+                            if (!isPro) {
+                                BadgePill(label = "PRO")
+                            }
+                        }
+                    }
+                )
+            }
+
+            if (selectedMainTab == 1) {
+                FileManagerScreen(
+                    isPro = isPro,
+                    defaultSavePath = settings.defaultSavePath,
+                    safTreeUri = settings.safTreeUri,
+                    onImportTorrentItem = { item ->
+                        val uri = when {
+                            item.localPath != null -> Uri.fromFile(File(item.localPath))
+                            item.safUri != null -> Uri.parse(item.safUri)
+                            else -> null
+                        }
+                        if (uri != null) {
+                            onImportTorrentUri(uri)
+                            sheetScope.launch {
+                                snackbarHostState.showSnackbar("Imported ${item.name}")
+                            }
+                        }
+                    },
+                    onUpgradeToPro = { showUpgradeDialog = true },
+                    onShowMessage = { msg ->
+                        sheetScope.launch { snackbarHostState.showSnackbar(msg) }
+                    }
+                )
+            } else {
+                AnimatedVisibility(visible = guardPauseReason != null) {
+                    guardPauseReason?.let { reason ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            color = LeanColors.AmberAccent.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, LeanColors.AmberAccent.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = reason,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = LeanColors.AmberAccent
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = clipboardMagnet != null) {
+                    clipboardMagnet?.let { magnet ->
+                        ClipboardMagnetBanner(
+                            magnetUri = magnet,
+                            onAdd = {
+                                onAddMagnet(magnet)
+                                onDismissClipboardMagnet()
+                            },
+                            onDismiss = onDismissClipboardMagnet
                         )
                     }
                 }
-            }
 
-            AnimatedVisibility(visible = clipboardMagnet != null) {
-                clipboardMagnet?.let { magnet ->
-                    ClipboardMagnetBanner(
-                        magnetUri = magnet,
-                        onAdd = {
-                            onAddMagnet(magnet)
-                            onDismissClipboardMagnet()
-                        },
-                        onDismiss = onDismissClipboardMagnet
+                if (torrents.isEmpty()) {
+                    BrandedEmptyState(
+                        onPasteMagnetClick = { showAddDialog = true },
+                        onPickTorrentFile = onPickTorrentFile
                     )
-                }
-            }
-
-            if (torrents.isEmpty()) {
-                BrandedEmptyState(
-                    onPasteMagnetClick = { showAddDialog = true },
-                    onPickTorrentFile = onPickTorrentFile
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(torrents, key = { it.infoHash }) { item ->
-                        TorrentCard(
-                            item = item,
-                            onOpenDetails = { selectedTorrentHash = item.infoHash },
-                            onTogglePause = { onToggleTorrentPause(item.infoHash) },
-                            onToggleSequential = { onToggleSequential(item.infoHash) },
-                            onOpenVideo = onOpenVideo
-                        )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(torrents, key = { it.infoHash }) { item ->
+                            TorrentCard(
+                                item = item,
+                                onOpenDetails = { selectedTorrentHash = item.infoHash },
+                                onTogglePause = { onToggleTorrentPause(item.infoHash) },
+                                onToggleSequential = { onToggleSequential(item.infoHash) },
+                                onOpenVideo = onOpenVideo
+                            )
+                        }
                     }
                 }
             }
@@ -281,10 +351,25 @@ fun LeanTorrentScreen(
             onSaveBatteryThreshold = onSaveBatteryThreshold,
             onSaveAmoledTheme = onSaveAmoledTheme,
             onSaveAutoFilterJunk = onSaveAutoFilterJunk,
+            onSaveAutoSortCompleted = onSaveAutoSortCompleted,
             onSaveAccentTheme = onSaveAccentTheme,
             onSelectLauncherIcon = onSelectLauncherIcon,
             onPickSafFolder = onPickSafFolder,
             onClearSafFolder = onClearSafFolder
+        )
+    }
+
+    LaunchedEffect(isPatron) {
+        if (!isPatron) {
+            showCreateTorrentSheet = false
+        }
+    }
+
+    if (showCreateTorrentSheet && isPatron) {
+        CreateTorrentSheet(
+            defaultSavePath = settings.defaultSavePath,
+            onStartSeeding = onImportTorrentUri,
+            onDismiss = { showCreateTorrentSheet = false }
         )
     }
 
@@ -299,23 +384,28 @@ fun LeanTorrentScreen(
     }
 
     selectedTorrentHash?.let { hash ->
-        val details = remember(hash, torrents, detailsRefreshTick) {
-            onGetTorrentDetails(hash)
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var manualRefreshNonce by remember(hash) { mutableIntStateOf(0) }
+        var loadedOnce by remember(hash) { mutableStateOf(false) }
+        var details by remember(hash) { mutableStateOf<TorrentDetails?>(null) }
+        LaunchedEffect(hash, lifecycleOwner, manualRefreshNonce) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    details = onGetTorrentDetails(hash)
+                    loadedOnce = true
+                    delay(1000L)
+                }
+            }
         }
-        LaunchedEffect(hash, details) {
-            if (details == null) {
+        LaunchedEffect(hash, loadedOnce, details) {
+            if (loadedOnce && details == null) {
                 selectedTorrentHash = null
             }
         }
-        if (details != null) {
-            val triggerRefresh: () -> Unit = {
-                sheetScope.launch {
-                    delay(150L)
-                    detailsRefreshTick++
-                }
-            }
+        details?.let { currentDetails ->
+            val triggerRefresh: () -> Unit = { manualRefreshNonce++ }
             TorrentDetailsSheet(
-                details = details,
+                details = currentDetails,
                 isPatron = isPatron,
                 onDismiss = { selectedTorrentHash = null },
                 onTogglePause = {

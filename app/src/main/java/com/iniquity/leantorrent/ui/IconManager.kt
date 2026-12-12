@@ -24,17 +24,25 @@ enum class LauncherIconOption(
 object IconManager {
     fun applyLauncherIcon(context: Context, selected: LauncherIconOption) {
         val pm = context.packageManager
-        for (option in LauncherIconOption.entries) {
-            val state = if (option == selected) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
+        // Enable target alias first so launcher never observes zero active entry points.
+        val selectedComponent = ComponentName(context.packageName, selected.aliasClassName)
+        if (pm.getComponentEnabledSetting(selectedComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
             pm.setComponentEnabledSetting(
-                ComponentName(context.packageName, option.aliasClassName),
-                state,
+                selectedComponent,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP
             )
+        }
+        for (option in LauncherIconOption.entries) {
+            if (option == selected) continue
+            val component = ComponentName(context.packageName, option.aliasClassName)
+            if (pm.getComponentEnabledSetting(component) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+            }
         }
     }
 }

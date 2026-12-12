@@ -14,9 +14,16 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.iniquity.leantorrent.BuildConfig
+import com.iniquity.leantorrent.engine.EnginePreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 enum class ProTier(
     val productId: String,
@@ -49,11 +56,23 @@ object BillingManager {
 
     // Set your Google Play Console Base64-encoded RSA public key here for production builds.
     private const val PLAY_LICENSE_KEY_BASE64 = ""
+    private const val MAX_RECONNECT_ATTEMPTS = 3
 
     @Volatile
     private var initialized = false
 
+    @Volatile
+    private var hasResolvedRealPurchases = false
+
+    private val _hasResolvedRealPurchasesFlow = MutableStateFlow(false)
+    val hasResolvedRealPurchasesFlow: StateFlow<Boolean> = _hasResolvedRealPurchasesFlow.asStateFlow()
+
+    private lateinit var appContext: Context
     private lateinit var billingClient: BillingClient
+    private val billingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val entitlementLock = Any()
+    private var reconnectAttempts = 0
+    private var reconnectJob: Job? = null
 
     private val productDetailsMap = mutableMapOf<String, ProductDetails>()
     private val ownedProductIds = mutableSetOf<String>()
@@ -76,6 +95,8 @@ object BillingManager {
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
+                hasResolvedRealPurchases = true
+                _hasResolvedRealPurchasesFlow.value = true
                 purchases?.forEach { handlePurchase(it) }
                 recomputeEntitlements()
             }
@@ -89,7 +110,7 @@ object BillingManager {
     @Synchronized
     fun initialize(context: Context) {
         if (initialized) return
-        val appContext = context.applicationContext
+        appContext = context.applicationContext
         billingClient = BillingClient.newBuilder(appContext)
             .setListener(purchasesUpdatedListener)
             .enablePendingPurchases(
@@ -105,6 +126,11 @@ object BillingManager {
     fun launchPurchaseFlow(activity: Activity, productId: String = PRO_PRODUCT_ID) {
         if (!initialized) {
             initialize(activity.applicationContext)
+        }
+        if (!billingClient.isReady) {
+            connectAndQuery()
+            _billingError.value = "Connecting to Google Play Billing, please try again"
+            return
         }
         val details = productDetailsMap[productId]
         if (details == null) {
@@ -127,6 +153,20 @@ object BillingManager {
         recomputeEntitlements()
     }
 
+    fun seedCachedEntitlements(cachedPro: Boolean, cachedPatron: Boolean) {
+        synchronized(entitlementLock) {
+            if (hasResolvedRealPurchases) return
+            if (BuildConfig.DEBUG && _debugOverride.value != DebugTierOverride.REAL) return
+            _isPro.value = cachedPro
+            _isPatron.value = cachedPatron
+        }
+    }
+
+    fun refreshPurchases() {
+        if (!initialized) return
+        connectAndQuery()
+    }
+
     fun clearError() {
         _billingError.value = null
     }
@@ -134,6 +174,7 @@ object BillingManager {
     private fun connectAndQuery() {
         if (!initialized) return
         if (billingClient.isReady) {
+            reconnectAttempts = 0
             queryProductDetails()
             queryExistingPurchases()
             return
@@ -141,13 +182,37 @@ object BillingManager {
         billingClient.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(billingResult: BillingResult) {
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                    reconnectAttempts = 0
+                    reconnectJob?.cancel()
                     queryProductDetails()
                     queryExistingPurchases()
+                } else if (
+                    billingResult.responseCode == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ||
+                    billingResult.responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
+                    billingResult.responseCode == BillingClient.BillingResponseCode.ERROR ||
+                    billingResult.responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR
+                ) {
+                    scheduleReconnect()
                 }
             }
 
-            override fun onBillingServiceDisconnected() = Unit
+            override fun onBillingServiceDisconnected() {
+                scheduleReconnect()
+            }
         })
+    }
+
+    private fun scheduleReconnect() {
+        if (!initialized || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
+        if (reconnectJob?.isActive == true) return
+        val attempt = reconnectAttempts++
+        val delayMs = 1000L shl attempt
+        reconnectJob = billingScope.launch {
+            delay(delayMs)
+            if (initialized && !billingClient.isReady) {
+                connectAndQuery()
+            }
+        }
     }
 
     private fun queryProductDetails() {
@@ -182,12 +247,14 @@ object BillingManager {
 
         billingClient.queryPurchasesAsync(params) { billingResult, purchases ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                synchronized(ownedProductIds) {
+                synchronized(entitlementLock) {
                     ownedProductIds.clear()
                 }
                 for (purchase in purchases) {
                     handlePurchase(purchase)
                 }
+                hasResolvedRealPurchases = true
+                _hasResolvedRealPurchasesFlow.value = true
                 recomputeEntitlements()
             }
         }
@@ -214,7 +281,7 @@ object BillingManager {
                 .build()
             billingClient.acknowledgePurchase(ackParams) { ackResult ->
                 if (ackResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    synchronized(ownedProductIds) {
+                    synchronized(entitlementLock) {
                         ownedProductIds.addAll(matchingProducts)
                     }
                     recomputeEntitlements()
@@ -225,36 +292,48 @@ object BillingManager {
                 }
             }
         } else {
-            synchronized(ownedProductIds) {
+            synchronized(entitlementLock) {
                 ownedProductIds.addAll(matchingProducts)
             }
         }
     }
 
     private fun recomputeEntitlements() {
-        if (BuildConfig.DEBUG) {
-            when (_debugOverride.value) {
-                DebugTierOverride.FREE -> {
-                    _isPro.value = false
-                    _isPatron.value = false
-                    return
+        synchronized(entitlementLock) {
+            if (BuildConfig.DEBUG) {
+                when (_debugOverride.value) {
+                    DebugTierOverride.FREE -> {
+                        _isPro.value = false
+                        _isPatron.value = false
+                        return
+                    }
+                    DebugTierOverride.PRO -> {
+                        _isPro.value = true
+                        _isPatron.value = false
+                        return
+                    }
+                    DebugTierOverride.PATRON -> {
+                        _isPro.value = true
+                        _isPatron.value = true
+                        return
+                    }
+                    DebugTierOverride.REAL -> Unit
                 }
-                DebugTierOverride.PRO -> {
-                    _isPro.value = true
-                    _isPatron.value = false
-                    return
+            }
+
+            val snapshot = ownedProductIds.toSet()
+            val realPro = snapshot.any { it in ProTier.ALL_PRODUCT_IDS }
+            val realPatron = snapshot.any { it in ProTier.PATRON_PRODUCT_IDS }
+
+            if (hasResolvedRealPurchases || realPro || realPatron) {
+                _isPro.value = realPro
+                _isPatron.value = realPatron
+                if (initialized && hasResolvedRealPurchases) {
+                    billingScope.launch {
+                        EnginePreferences.setCachedEntitlements(appContext, realPro, realPatron)
+                    }
                 }
-                DebugTierOverride.PATRON -> {
-                    _isPro.value = true
-                    _isPatron.value = true
-                    return
-                }
-                DebugTierOverride.REAL -> Unit
             }
         }
-
-        val snapshot = synchronized(ownedProductIds) { ownedProductIds.toSet() }
-        _isPro.value = snapshot.any { it in ProTier.ALL_PRODUCT_IDS }
-        _isPatron.value = snapshot.any { it in ProTier.PATRON_PRODUCT_IDS }
     }
 }

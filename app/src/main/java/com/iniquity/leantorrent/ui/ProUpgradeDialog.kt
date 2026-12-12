@@ -73,11 +73,14 @@ fun ProUpgradeDialog(
                         modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        PerkLine("Pro ($1.99 – $3.99)", "AMOLED #000000, Wi-Fi Only & Battery guards")
+                        PerkLine(
+                            "Pro ($1.99 – $3.99)",
+                            "On-Device File Manager & Scanner, AMOLED #000000, Wi-Fi Only & Battery guards"
+                        )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         PerkLine(
                             "Backer / Patron ($7.99+)",
-                            "All Pro perks + PATRON badge, 4 HUD accent themes, 4 launcher icons & per-torrent speed limits"
+                            "All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons & per-torrent speed limits"
                         )
                     }
                 }

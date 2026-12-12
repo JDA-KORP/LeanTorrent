@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -114,7 +115,9 @@ fun TorrentDetailsSheet(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val tabs = listOf("Overview", "Files (${details.files.size})", "Trackers (${details.trackers.size})")
+            val tabs = remember(details.files.size, details.trackers.size) {
+                listOf("Overview", "Files (${details.files.size})", "Trackers (${details.trackers.size})")
+            }
             PrimaryTabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -186,7 +189,13 @@ fun TorrentDetailsSheet(
         )
     }
 
-    if (showRateLimitDialog) {
+    LaunchedEffect(isPatron) {
+        if (!isPatron) {
+            showRateLimitDialog = false
+        }
+    }
+
+    if (showRateLimitDialog && isPatron) {
         RateLimitsDialog(
             initialDownloadKBps = details.downloadLimitKBps,
             initialUploadKBps = details.uploadLimitKBps,
@@ -431,7 +440,9 @@ private fun FilesTab(
                     }
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    val (leafName, subfolderPath) = TorrentNameResolver.splitFilePath(file.path)
+                    val (leafName, subfolderPath) = remember(file.path) {
+                        TorrentNameResolver.splitFilePath(file.path)
+                    }
                     Text(
                         text = leafName,
                         style = MaterialTheme.typography.bodyMedium,

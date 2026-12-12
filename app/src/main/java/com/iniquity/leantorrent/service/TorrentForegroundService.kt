@@ -18,6 +18,7 @@ import com.iniquity.leantorrent.engine.TorrentStatusItem
 import com.iniquity.leantorrent.util.formatSpeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
@@ -27,6 +28,9 @@ class TorrentForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private var observerJob: Job? = null
+    private var stopJob: Job? = null
+    private var isStopping = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -40,13 +44,18 @@ class TorrentForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_START -> {
+                if (isStopping) {
+                    stopJob?.cancel()
+                    stopJob = null
+                    isStopping = false
+                    observeEngineState()
+                }
+            }
             ACTION_PAUSE_ALL -> TorrentEngine.pauseAll()
             ACTION_RESUME_ALL -> TorrentEngine.resumeAll()
             ACTION_STOP -> {
-                TorrentEngine.pauseAll()
-                releaseLocks()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                stopGracefully(startId = null)
                 return START_NOT_STICKY
             }
         }
@@ -55,6 +64,29 @@ class TorrentForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopGracefully(startId = startId)
+    }
+
+    private fun stopGracefully(startId: Int?) {
+        if (isStopping) return
+        isStopping = true
+        observerJob?.cancel()
+        observerJob = null
+        stopJob?.cancel()
+        stopJob = serviceScope.launch {
+            TorrentEngine.pauseAllAndSaveResume(timeoutMs = 1500L)
+            if (!isStopping) return@launch
+            releaseLocks()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            if (startId != null) {
+                stopSelf(startId)
+            } else {
+                stopSelf()
+            }
+        }
+    }
+
     override fun onDestroy() {
         releaseLocks()
         serviceScope.cancel()
@@ -62,10 +94,12 @@ class TorrentForegroundService : Service() {
     }
 
     private fun observeEngineState() {
-        serviceScope.launch {
+        observerJob?.cancel()
+        observerJob = serviceScope.launch {
             combine(TorrentEngine.torrents, TorrentEngine.isAllPaused) { torrents, allPaused ->
                 torrents to allPaused
             }.collect { (torrents, allPaused) ->
+                if (isStopping) return@collect
                 val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused
                 if (hasActiveTransfer) {
                     acquireLocks()
@@ -152,8 +186,9 @@ class TorrentForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val toggleAction = if (allPaused) ACTION_RESUME_ALL else ACTION_PAUSE_ALL
-        val toggleLabel = if (allPaused) "Resume" else "Pause"
+        val effectivelyPaused = allPaused || (torrents.isNotEmpty() && torrents.all { it.isPaused })
+        val toggleAction = if (effectivelyPaused) ACTION_RESUME_ALL else ACTION_PAUSE_ALL
+        val toggleLabel = if (effectivelyPaused) "Resume" else "Pause"
         val togglePendingIntent = PendingIntent.getService(
             this,
             1,
