@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -56,28 +55,19 @@ private enum class HeaderBadgeTier(
     val assetFileName: String,
     val contentDescription: String,
     val badgeHeight: Dp,
-    val coreGlowColor: Color,
-    val coreGlowAlpha: Float,
-    val midGlowColor: Color,
-    val midGlowAlpha: Float
+    val coreGlowColor: Color
 ) {
     PATRON(
         assetFileName = "patron.webp",
         contentDescription = "Patron tier active",
         badgeHeight = 38.dp,
-        coreGlowColor = Color(0xFFFFD54F),
-        coreGlowAlpha = 0.28f,
-        midGlowColor = Color(0xFFFF9800),
-        midGlowAlpha = 0.16f
+        coreGlowColor = Color(0xFFFFD54F)
     ),
     PRO(
         assetFileName = "pro.webp",
         contentDescription = "Pro tier active",
         badgeHeight = 34.dp,
-        coreGlowColor = Color(0xFFFF4D79),
-        coreGlowAlpha = 0.30f,
-        midGlowColor = Color(0xFFFF1744),
-        midGlowAlpha = 0.16f
+        coreGlowColor = Color(0xFFFF4D79)
     )
 }
 
@@ -210,40 +200,28 @@ private fun TierHeaderBadgeContent(
         modifier = Modifier
             .graphicsLayer { clip = false }
             .then(clickModifier)
+            .drawBehind {
+                val radius = size.width * 1.25f
+                if (radius > 0f) {
+                    val alphaFactor = surfaceGlowFactor * pulseAlphaState.value
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to tier.coreGlowColor.copy(alpha = 0.22f * alphaFactor),
+                                0.35f to tier.coreGlowColor.copy(alpha = 0.08f * alphaFactor),
+                                0.70f to tier.coreGlowColor.copy(alpha = 0.015f * alphaFactor),
+                                1.0f to Color.Transparent
+                            ),
+                            center = center,
+                            radius = radius
+                        ),
+                        radius = radius,
+                        center = center,
+                        blendMode = glowBlendMode
+                    )
+                }
+            }
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    clip = false
-                    alpha = pulseAlphaState.value
-                }
-                .drawBehind {
-                    val radius = maxOf(size.width, size.height) * 0.72f
-                    if (radius > 0f) {
-                        scale(scaleX = 1.35f, scaleY = 0.85f, pivot = center) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to tier.coreGlowColor.copy(
-                                            alpha = tier.coreGlowAlpha * surfaceGlowFactor
-                                        ),
-                                        0.48f to tier.midGlowColor.copy(
-                                            alpha = tier.midGlowAlpha * surfaceGlowFactor
-                                        ),
-                                        1.0f to Color.Transparent
-                                    ),
-                                    center = center,
-                                    radius = radius
-                                ),
-                                radius = radius,
-                                center = center,
-                                blendMode = glowBlendMode
-                            )
-                        }
-                    }
-                }
-        )
         bitmap?.let { img ->
             Image(
                 bitmap = img,
