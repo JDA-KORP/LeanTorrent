@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.billing.ProTier
 import com.iniquity.leantorrent.ui.components.BadgePill
+import com.iniquity.leantorrent.ui.components.LabeledValue
+import com.iniquity.leantorrent.ui.components.LeanCard
 import com.iniquity.leantorrent.ui.theme.LeanColors
 
 @Composable
@@ -63,26 +65,16 @@ fun ProUpgradeDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PerkLine(
-                            "Pro ($1.99 – $3.99)",
-                            "On-Device File Manager & Scanner, AMOLED #000000, Wi-Fi Only & Battery guards"
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                        PerkLine(
-                            "Backer / Patron ($7.99+)",
-                            "All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons & per-torrent speed limits"
-                        )
-                    }
+                LeanCard(padding = 10.dp) {
+                    LabeledValue(
+                        label = "Pro ($1.99 – $3.99)",
+                        value = "On-Device File Manager & Scanner, AMOLED #000000, Wi-Fi Only & Battery guards"
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    LabeledValue(
+                        label = "Backer / Patron ($7.99+)",
+                        value = "All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons & per-torrent speed limits"
+                    )
                 }
 
                 ProTier.entries.forEach { tier ->
@@ -167,20 +159,4 @@ fun ProUpgradeDialog(
             }
         }
     )
-}
-
-@Composable
-private fun PerkLine(title: String, detail: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }

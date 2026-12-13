@@ -23,10 +23,8 @@ android {
         applicationId = "com.iniquity.leantorrent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
+        versionCode = 20
         versionName = "1.3.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -83,9 +81,18 @@ android {
 }
 
 play {
-    serviceAccountCredentials.set(
-        file("C:/dev/field-pulse-claude/apps/mobile/play-service-account.json")
-    )
+    val localPropsFile = rootProject.file("local.properties")
+    val localProps = Properties().apply {
+        if (localPropsFile.exists()) {
+            localPropsFile.inputStream().use { load(it) }
+        }
+    }
+    val credsPath = System.getenv("PLAY_SERVICE_ACCOUNT_JSON")
+        ?: localProps.getProperty("playServiceAccountJson")
+        ?: keystoreProperties.getProperty("playServiceAccountJson")
+    if (!credsPath.isNullOrBlank() && file(credsPath).exists()) {
+        serviceAccountCredentials.set(file(credsPath))
+    }
     track.set("internal")
     releaseStatus.set(ReleaseStatus.COMPLETED)
 }

@@ -1,10 +1,15 @@
 package com.iniquity.leantorrent.util
 
+import com.iniquity.leantorrent.engine.TorrentEngineHelpers
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
-fun formatSpeed(bytesPerSec: Int): String {
-    if (bytesPerSec <= 0) return "0 B/s"
-    return "${formatBytes(bytesPerSec.toLong())}/s"
+fun formatSpeed(bytesPerSec: Int): String = formatSpeed(bytesPerSec.toLong())
+
+fun formatSpeed(bytesPerSec: Long): String {
+    if (bytesPerSec <= 0L) return "0 B/s"
+    return "${formatBytes(bytesPerSec)}/s"
 }
 
 fun formatBytes(bytes: Long): String {
@@ -41,3 +46,11 @@ fun formatEta(remainingBytes: Long, downloadRateBytes: Int): String {
         else -> "${seconds}s"
     }
 }
+
+fun parseRateLimitKBps(
+    raw: String,
+    maxKBps: Int = TorrentEngineHelpers.MAX_RATE_LIMIT_KBPS
+): Int = (raw.toIntOrNull() ?: 0).coerceIn(0, maxKBps)
+
+fun formatTimestamp(epochMs: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(epochMs))

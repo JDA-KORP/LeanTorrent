@@ -1,9 +1,7 @@
 package com.iniquity.leantorrent.engine
 
+import com.iniquity.leantorrent.storage.moveAtomicallyTo
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 internal object ResumeStorage {
 
@@ -22,20 +20,7 @@ internal object ResumeStorage {
         val targetFile = resumeFile(dir, infoHash)
         tmpFile.writeBytes(bytes)
         if (!tmpFile.renameTo(targetFile)) {
-            try {
-                Files.move(
-                    tmpFile.toPath(),
-                    targetFile.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE
-                )
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(
-                    tmpFile.toPath(),
-                    targetFile.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING
-                )
-            }
+            tmpFile.moveAtomicallyTo(targetFile)
         }
     }
 

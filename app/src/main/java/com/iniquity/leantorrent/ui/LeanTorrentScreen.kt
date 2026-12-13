@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +100,7 @@ fun LeanTorrentScreen(
     settings: EngineSettings,
     isPro: Boolean,
     isPatron: Boolean,
+    isVpnActive: Boolean,
     tierPrices: Map<String, String>,
     debugOverride: DebugTierOverride,
     guardPauseReason: String?,
@@ -121,25 +123,16 @@ fun LeanTorrentScreen(
     onImportTorrentUri: (Uri) -> Unit,
     onDismissClipboardMagnet: () -> Unit,
     onPurchaseTier: (ProTier) -> Unit,
-    onSelectDebugOverride: (DebugTierOverride) -> Unit,
-    onSaveOutgoingInterfaces: (String) -> Unit,
-    onSaveWifiOnly: (Boolean) -> Unit,
-    onSaveBatteryThreshold: (Int) -> Unit,
-    onSaveAmoledTheme: (Boolean) -> Unit,
-    onSaveAutoFilterJunk: (Boolean) -> Unit,
-    onSaveAutoSortCompleted: (Boolean) -> Unit,
-    onSaveAccentTheme: (String) -> Unit,
-    onSelectLauncherIcon: (LauncherIconOption) -> Unit,
-    onPickSafFolder: () -> Unit,
-    onClearSafFolder: () -> Unit,
+    isImportingBlocklist: Boolean,
+    settingsActions: SettingsActions,
     onClearError: () -> Unit
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var showCreateTorrentSheet by remember { mutableStateOf(false) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
-    var showUpgradeDialog by remember { mutableStateOf(false) }
-    var selectedMainTab by remember { mutableIntStateOf(0) }
-    var selectedTorrentHash by remember { mutableStateOf<String?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var showCreateTorrentSheet by rememberSaveable { mutableStateOf(false) }
+    var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
+    var showUpgradeDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedMainTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTorrentHash by rememberSaveable { mutableStateOf<String?>(null) }
     val sheetScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -158,7 +151,13 @@ fun LeanTorrentScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
-                title = { LeanTorrentHeaderBrand(isPatron = isPatron) },
+                title = {
+                    LeanTorrentHeaderBrand(
+                        isPro = isPro,
+                        isPatron = isPatron,
+                        onBadgeClick = { showUpgradeDialog = true }
+                    )
+                },
                 actions = {
                     IconButton(
                         onClick = {
@@ -201,13 +200,15 @@ fun LeanTorrentScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            val totalDown = remember(torrents) { torrents.sumOf { it.downloadRateBytes } }
-            val totalUp = remember(torrents) { torrents.sumOf { it.uploadRateBytes } }
+            val totalDown = remember(torrents) { torrents.sumOf { it.downloadRateBytes.toLong() } }
+            val totalUp = remember(torrents) { torrents.sumOf { it.uploadRateBytes.toLong() } }
 
             GlobalTelemetryStrip(
                 totalDownBytes = totalDown,
                 totalUpBytes = totalUp,
                 outgoingInterfaces = settings.outgoingInterfaces,
+                vpnOnly = settings.vpnOnly,
+                isVpnActive = isVpnActive,
                 isAllPaused = isAllPaused,
                 onTogglePauseAll = onTogglePauseAll
             )
@@ -342,20 +343,12 @@ fun LeanTorrentScreen(
             settings = settings,
             isPro = isPro,
             isPatron = isPatron,
+            isVpnActive = isVpnActive,
             debugOverride = debugOverride,
+            isImportingBlocklist = isImportingBlocklist,
+            actions = settingsActions,
             onDismiss = { showSettingsDialog = false },
-            onUpgradeToPro = { showUpgradeDialog = true },
-            onSelectDebugOverride = onSelectDebugOverride,
-            onSaveOutgoingInterfaces = onSaveOutgoingInterfaces,
-            onSaveWifiOnly = onSaveWifiOnly,
-            onSaveBatteryThreshold = onSaveBatteryThreshold,
-            onSaveAmoledTheme = onSaveAmoledTheme,
-            onSaveAutoFilterJunk = onSaveAutoFilterJunk,
-            onSaveAutoSortCompleted = onSaveAutoSortCompleted,
-            onSaveAccentTheme = onSaveAccentTheme,
-            onSelectLauncherIcon = onSelectLauncherIcon,
-            onPickSafFolder = onPickSafFolder,
-            onClearSafFolder = onClearSafFolder
+            onUpgradeToPro = { showUpgradeDialog = true }
         )
     }
 
@@ -447,9 +440,11 @@ fun LeanTorrentScreen(
 
 @Composable
 private fun GlobalTelemetryStrip(
-    totalDownBytes: Int,
-    totalUpBytes: Int,
+    totalDownBytes: Long,
+    totalUpBytes: Long,
     outgoingInterfaces: String,
+    vpnOnly: Boolean,
+    isVpnActive: Boolean,
     isAllPaused: Boolean,
     onTogglePauseAll: () -> Unit
 ) {
@@ -494,8 +489,18 @@ private fun GlobalTelemetryStrip(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val vpnBound = outgoingInterfaces.isNotBlank()
-                val vpnColor = if (vpnBound) LeanColors.EmeraldAccent else LeanColors.AmberAccent
+                val vpnLabel = when {
+                    vpnOnly && isVpnActive -> "VPN: Active"
+                    vpnOnly && !isVpnActive -> "VPN: Down"
+                    outgoingInterfaces.isNotBlank() && isVpnActive -> "VPN: $outgoingInterfaces"
+                    outgoingInterfaces.isNotBlank() -> "VPN: $outgoingInterfaces (Down)"
+                    else -> "Unbound"
+                }
+                val vpnColor = when {
+                    (vpnOnly || outgoingInterfaces.isNotBlank()) && isVpnActive -> LeanColors.EmeraldAccent
+                    vpnOnly -> LeanColors.CrimsonAccent
+                    else -> LeanColors.AmberAccent
+                }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = vpnColor.copy(alpha = 0.14f),
@@ -513,7 +518,7 @@ private fun GlobalTelemetryStrip(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = if (vpnBound) "VPN: $outgoingInterfaces" else "Unbound",
+                            text = vpnLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Medium
@@ -801,7 +806,7 @@ private fun AddTorrentDialog(
     onAddMagnet: (String) -> Unit,
     onPickTorrentFile: () -> Unit
 ) {
-    var magnetText by remember { mutableStateOf("") }
+    var magnetText by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

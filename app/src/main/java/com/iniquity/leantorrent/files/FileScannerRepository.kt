@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import com.iniquity.leantorrent.engine.TorrentCategory
+import com.iniquity.leantorrent.storage.copyToSafDocument
+import com.iniquity.leantorrent.storage.guessMimeType
+import com.iniquity.leantorrent.storage.uniqueFileName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +64,7 @@ object FileScannerRepository {
         if (defaultSavePath.isNotBlank()) {
             val saveDir = File(defaultSavePath)
             if (saveDir.exists() && saveDir.isDirectory) {
-                scanLocalDirectory(saveDir, saveDir, results, isPublicDownloads = false)
+                scanLocalDirectory(saveDir, saveDir, results)
             }
         }
 
@@ -88,7 +90,6 @@ object FileScannerRepository {
         root: File,
         dir: File,
         out: MutableMap<String, ScannedFileItem>,
-        isPublicDownloads: Boolean,
         maxDepth: Int = 4,
         depth: Int = 0
     ) {
@@ -99,12 +100,11 @@ object FileScannerRepository {
             currentCoroutineContext().ensureActive()
             if (child.name.startsWith(".")) continue
             if (child.isDirectory) {
-                scanLocalDirectory(root, child, out, isPublicDownloads, maxDepth, depth + 1)
+                scanLocalDirectory(root, child, out, maxDepth, depth + 1)
             } else if (child.isFile) {
                 val isTorrent = child.extension.equals("torrent", ignoreCase = true)
-                if (isPublicDownloads && !isTorrent) continue
                 val rel = child.relativeToOrNull(root)?.path ?: child.name
-                val category = detectCategoryLabel(rel, isPublicDownloads)
+                val category = detectCategoryLabel(rel)
                 val id = "file://${child.absolutePath}"
                 out[id] = ScannedFileItem(
                     id = id,
@@ -145,7 +145,7 @@ object FileScannerRepository {
                     id = uriStr,
                     name = name,
                     displayLocation = "SAF/$rel",
-                    categoryLabel = detectCategoryLabel(rel, isPublicDownloads = false),
+                    categoryLabel = detectCategoryLabel(rel),
                     sizeBytes = child.length(),
                     lastModifiedMs = child.lastModified(),
                     mimeType = child.type ?: guessMimeType(name),
@@ -157,8 +157,7 @@ object FileScannerRepository {
         }
     }
 
-    private fun detectCategoryLabel(relativePath: String, isPublicDownloads: Boolean): String {
-        if (isPublicDownloads) return "Downloads"
+    private fun detectCategoryLabel(relativePath: String): String {
         val firstSegment = relativePath.replace('\\', '/').substringBefore('/', "")
         val matched = TorrentCategory.entries.firstOrNull {
             it.folderName.equals(firstSegment, ignoreCase = true)
@@ -297,21 +296,7 @@ object FileScannerRepository {
                     }
                     val srcDoc = DocumentFile.fromSingleUri(context, Uri.parse(item.safUri)) ?: continue
                     val created = targetDir.createFile(item.mimeType, item.name) ?: continue
-                    val copied = runCatching {
-                        val input = context.contentResolver.openInputStream(srcDoc.uri)
-                            ?: error("Unable to open source stream")
-                        val out = context.contentResolver.openOutputStream(created.uri)
-                            ?: error("Unable to open destination stream")
-                        input.use { srcStream ->
-                            out.use { dstStream ->
-                                srcStream.copyTo(dstStream)
-                            }
-                        }
-                        true
-                    }.getOrElse {
-                        created.delete()
-                        false
-                    }
+                    val copied = context.contentResolver.copyToSafDocument(srcDoc.uri, created)
                     if (copied) {
                         if (srcDoc.delete()) {
                             movedCount++
@@ -402,24 +387,6 @@ object FileScannerRepository {
         }
     }
 
-    private fun uniqueLocalTarget(dir: File, fileName: String): File {
-        var candidate = File(dir, fileName)
-        if (!candidate.exists()) return candidate
-        val base = fileName.substringBeforeLast('.', fileName)
-        val ext = fileName.substringAfterLast('.', "")
-        var index = 1
-        while (candidate.exists()) {
-            val nextName = if (ext.isNotEmpty() && base != fileName) "$base ($index).$ext" else "$fileName ($index)"
-            candidate = File(dir, nextName)
-            index++
-        }
-        return candidate
-    }
-
-    private fun guessMimeType(name: String): String {
-        val ext = name.substringAfterLast('.', "").lowercase()
-        if (ext == "torrent") return "application/x-bittorrent"
-        if (ext.isBlank()) return "application/octet-stream"
-        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
-    }
+    private fun uniqueLocalTarget(dir: File, fileName: String): File =
+        File(dir, uniqueFileName(fileName) { File(dir, it).exists() })
 }

@@ -57,25 +57,32 @@ object BillingManager {
     // Set your Google Play Console Base64-encoded RSA public key here for production builds.
     private const val PLAY_LICENSE_KEY_BASE64 = ""
     private const val MAX_RECONNECT_ATTEMPTS = 3
+    internal const val REVIEWER_PATRON_CODE = "PLAY_REVIEW_PATRON"
 
     @Volatile
     private var initialized = false
 
-    @Volatile
-    private var hasResolvedRealPurchases = false
+    private lateinit var appContext: Context
+    private lateinit var billingClient: BillingClient
+    private val billingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _billingHasResolvedRealPurchasesFlow = MutableStateFlow(false)
+
+    private val _reviewerPatronUnlockedFlow = MutableStateFlow(false)
+    val reviewerPatronUnlockedFlow: StateFlow<Boolean> = _reviewerPatronUnlockedFlow.asStateFlow()
 
     private val _hasResolvedRealPurchasesFlow = MutableStateFlow(false)
     val hasResolvedRealPurchasesFlow: StateFlow<Boolean> = _hasResolvedRealPurchasesFlow.asStateFlow()
 
-    private lateinit var appContext: Context
-    private lateinit var billingClient: BillingClient
-    private val billingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val entitlementLock = Any()
     private var reconnectAttempts = 0
     private var reconnectJob: Job? = null
 
     private val productDetailsMap = mutableMapOf<String, ProductDetails>()
     private val ownedProductIds = mutableSetOf<String>()
+
+    private val _billingIsPro = MutableStateFlow(false)
+    private val _billingIsPatron = MutableStateFlow(false)
 
     private val _isPro = MutableStateFlow(false)
     val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
@@ -95,8 +102,7 @@ object BillingManager {
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
-                hasResolvedRealPurchases = true
-                _hasResolvedRealPurchasesFlow.value = true
+                _billingHasResolvedRealPurchasesFlow.value = true
                 purchases?.forEach { handlePurchase(it) }
                 recomputeEntitlements()
             }
@@ -120,7 +126,14 @@ object BillingManager {
             )
             .build()
         initialized = true
-        connectAndQuery()
+        billingScope.launch {
+            val unlocked = EnginePreferences.load(appContext).reviewerPatronUnlocked
+            synchronized(entitlementLock) {
+                _reviewerPatronUnlockedFlow.value = unlocked
+                syncEffectiveEntitlementsLocked()
+            }
+            connectAndQuery()
+        }
     }
 
     fun launchPurchaseFlow(activity: Activity, productId: String = PRO_PRODUCT_ID) {
@@ -155,11 +168,61 @@ object BillingManager {
 
     fun seedCachedEntitlements(cachedPro: Boolean, cachedPatron: Boolean) {
         synchronized(entitlementLock) {
-            if (hasResolvedRealPurchases) return
+            if (_billingHasResolvedRealPurchasesFlow.value) return
             if (BuildConfig.DEBUG && _debugOverride.value != DebugTierOverride.REAL) return
-            _isPro.value = cachedPro
-            _isPatron.value = cachedPatron
+            _billingIsPro.value = cachedPro
+            _billingIsPatron.value = cachedPatron
+            syncEffectiveEntitlementsLocked()
         }
+    }
+
+    fun unlockReviewerPatron(code: String): Boolean {
+        if (!code.trim().equals(REVIEWER_PATRON_CODE, ignoreCase = true)) {
+            return false
+        }
+        synchronized(entitlementLock) {
+            _reviewerPatronUnlockedFlow.value = true
+            syncEffectiveEntitlementsLocked()
+        }
+        if (initialized) {
+            billingScope.launch {
+                EnginePreferences.set(appContext, EnginePreferences.KEY_REVIEWER_PATRON_UNLOCKED, true)
+            }
+        }
+        return true
+    }
+
+    fun clearReviewerPatronUnlock() {
+        synchronized(entitlementLock) {
+            _reviewerPatronUnlockedFlow.value = false
+            syncEffectiveEntitlementsLocked()
+        }
+        if (initialized) {
+            billingScope.launch {
+                EnginePreferences.set(appContext, EnginePreferences.KEY_REVIEWER_PATRON_UNLOCKED, false)
+            }
+        }
+        recomputeEntitlements()
+    }
+
+    internal fun resetForTest() {
+        synchronized(entitlementLock) {
+            ownedProductIds.clear()
+            _billingHasResolvedRealPurchasesFlow.value = false
+            _billingIsPro.value = false
+            _billingIsPatron.value = false
+            _reviewerPatronUnlockedFlow.value = false
+            syncEffectiveEntitlementsLocked()
+        }
+    }
+
+    internal fun applyQueriedOwnedProducts(productIds: Set<String>) {
+        synchronized(entitlementLock) {
+            ownedProductIds.clear()
+            ownedProductIds.addAll(productIds)
+            _billingHasResolvedRealPurchasesFlow.value = true
+        }
+        recomputeEntitlements()
     }
 
     fun refreshPurchases() {
@@ -253,8 +316,7 @@ object BillingManager {
                 for (purchase in purchases) {
                     handlePurchase(purchase)
                 }
-                hasResolvedRealPurchases = true
-                _hasResolvedRealPurchasesFlow.value = true
+                _billingHasResolvedRealPurchasesFlow.value = true
                 recomputeEntitlements()
             }
         }
@@ -298,23 +360,33 @@ object BillingManager {
         }
     }
 
+    private fun syncEffectiveEntitlementsLocked() {
+        val reviewerUnlocked = _reviewerPatronUnlockedFlow.value
+        _hasResolvedRealPurchasesFlow.value = _billingHasResolvedRealPurchasesFlow.value || reviewerUnlocked
+        _isPro.value = _billingIsPro.value || reviewerUnlocked
+        _isPatron.value = _billingIsPatron.value || reviewerUnlocked
+    }
+
     private fun recomputeEntitlements() {
         synchronized(entitlementLock) {
             if (BuildConfig.DEBUG) {
                 when (_debugOverride.value) {
                     DebugTierOverride.FREE -> {
-                        _isPro.value = false
-                        _isPatron.value = false
+                        _billingIsPro.value = false
+                        _billingIsPatron.value = false
+                        syncEffectiveEntitlementsLocked()
                         return
                     }
                     DebugTierOverride.PRO -> {
-                        _isPro.value = true
-                        _isPatron.value = false
+                        _billingIsPro.value = true
+                        _billingIsPatron.value = false
+                        syncEffectiveEntitlementsLocked()
                         return
                     }
                     DebugTierOverride.PATRON -> {
-                        _isPro.value = true
-                        _isPatron.value = true
+                        _billingIsPro.value = true
+                        _billingIsPatron.value = true
+                        syncEffectiveEntitlementsLocked()
                         return
                     }
                     DebugTierOverride.REAL -> Unit
@@ -325,15 +397,17 @@ object BillingManager {
             val realPro = snapshot.any { it in ProTier.ALL_PRODUCT_IDS }
             val realPatron = snapshot.any { it in ProTier.PATRON_PRODUCT_IDS }
 
-            if (hasResolvedRealPurchases || realPro || realPatron) {
-                _isPro.value = realPro
-                _isPatron.value = realPatron
-                if (initialized && hasResolvedRealPurchases) {
+            val resolvedReal = _billingHasResolvedRealPurchasesFlow.value
+            if (resolvedReal || realPro || realPatron) {
+                _billingIsPro.value = realPro
+                _billingIsPatron.value = realPatron
+                if (initialized && resolvedReal) {
                     billingScope.launch {
                         EnginePreferences.setCachedEntitlements(appContext, realPro, realPatron)
                     }
                 }
             }
+            syncEffectiveEntitlementsLocked()
         }
     }
 }

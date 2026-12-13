@@ -1,14 +1,12 @@
 package com.iniquity.leantorrent.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,10 +21,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -150,6 +149,8 @@ fun LeanTorrentWordmark(modifier: Modifier = Modifier) {
             }
         },
         style = MaterialTheme.typography.titleLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )
 }
@@ -157,32 +158,22 @@ fun LeanTorrentWordmark(modifier: Modifier = Modifier) {
 @Composable
 fun LeanTorrentHeaderBrand(
     modifier: Modifier = Modifier,
-    isPatron: Boolean = false
+    isPro: Boolean = false,
+    isPatron: Boolean = false,
+    onBadgeClick: (() -> Unit)? = null
 ) {
     Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = modifier.graphicsLayer { clip = false },
+        verticalAlignment = Alignment.CenterVertically
     ) {
         LeanTorrentEmblem(size = 30.dp)
-        LeanTorrentWordmark()
-        if (isPatron) {
-            Surface(
-                shape = RoundedCornerShape(5.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            ) {
-                Text(
-                    text = "PATRON",
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+        Spacer(modifier = Modifier.width(10.dp))
+        LeanTorrentWordmark(modifier = Modifier.weight(1f, fill = false))
+        TierHeaderBadge(
+            isPro = isPro,
+            isPatron = isPatron,
+            onClick = onBadgeClick,
+            modifier = Modifier.padding(start = 7.dp)
+        )
     }
 }

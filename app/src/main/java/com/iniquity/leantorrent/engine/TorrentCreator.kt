@@ -2,13 +2,16 @@ package com.iniquity.leantorrent.engine
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import com.iniquity.leantorrent.storage.resolveDocumentDisplayName
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.libtorrent4j.TorrentBuilder
 import java.io.File
@@ -34,9 +37,17 @@ object TorrentCreator {
 
     private const val STAGING_ROOT = "torrent_creator_staging"
     private const val STAGING_TTL_MS = 2 * 60 * 60 * 1000L
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun cleanupStaging(stagingDir: File?) {
         runCatching { stagingDir?.deleteRecursively() }
+    }
+
+    fun cleanupStagingAsync(stagingDir: File?) {
+        if (stagingDir == null) return
+        cleanupScope.launch {
+            cleanupStaging(stagingDir)
+        }
     }
 
     suspend fun preparePayloadForSeeding(
@@ -98,7 +109,7 @@ object TorrentCreator {
                 copyDocumentTree(context, treeDoc, destDir)
                 destDir
             } else {
-                val fileName = resolveDocumentName(context, sourceUri)
+                val fileName = sanitizeName(context.resolveDocumentDisplayName(sourceUri, "shared_file"))
                 val destFile = File(stagingDir, fileName)
                 context.contentResolver.openInputStream(sourceUri)?.use { input ->
                     destFile.outputStream().use { out -> input.copyTo(out) }
@@ -171,24 +182,6 @@ object TorrentCreator {
                 }
             }
         }
-    }
-
-    private fun resolveDocumentName(context: Context, uri: Uri): String {
-        val queried = context.contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) cursor.getString(idx) else null
-            } else {
-                null
-            }
-        }
-        return sanitizeName(queried ?: uri.lastPathSegment ?: "shared_file")
     }
 
     private fun sanitizeName(raw: String): String {

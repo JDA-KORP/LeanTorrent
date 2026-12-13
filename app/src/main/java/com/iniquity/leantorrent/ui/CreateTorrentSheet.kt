@@ -35,7 +35,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +55,7 @@ import com.iniquity.leantorrent.engine.CreatedTorrentResult
 import com.iniquity.leantorrent.engine.PieceSizeOption
 import com.iniquity.leantorrent.engine.TorrentCreator
 import com.iniquity.leantorrent.ui.components.BadgePill
+import com.iniquity.leantorrent.ui.components.SettingToggleRow
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import kotlinx.coroutines.launch
@@ -72,11 +73,11 @@ fun CreateTorrentSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var isTree by remember { mutableStateOf(false) }
-    var trackersInput by remember { mutableStateOf("") }
-    var commentInput by remember { mutableStateOf("") }
-    var pieceSize by remember { mutableStateOf(PieceSizeOption.AUTO) }
-    var isPrivate by remember { mutableStateOf(false) }
+    var isTree by rememberSaveable { mutableStateOf(false) }
+    var trackersInput by rememberSaveable { mutableStateOf("") }
+    var commentInput by rememberSaveable { mutableStateOf("") }
+    var pieceSize by rememberSaveable { mutableStateOf(PieceSizeOption.AUTO) }
+    var isPrivate by rememberSaveable { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
     var isPreparingSeed by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -86,7 +87,7 @@ fun CreateTorrentSheet(
         val current = result
         onDispose {
             if (!isPreparingSeed) {
-                TorrentCreator.cleanupStaging(current?.stagingDir)
+                TorrentCreator.cleanupStagingAsync(current?.stagingDir)
             }
         }
     }
@@ -202,27 +203,12 @@ fun CreateTorrentSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Private Torrent",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(
-                        text = "Disable DHT/PEX for private trackers",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = isPrivate,
-                    onCheckedChange = { isPrivate = it }
-                )
-            }
+            SettingToggleRow(
+                title = "Private Torrent",
+                subtitle = "Disable DHT/PEX for private trackers",
+                checked = isPrivate,
+                onCheckedChange = { isPrivate = it }
+            )
 
             errorText?.let { err ->
                 Text(

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-media-path name="media" path="." />
-    <external-files-path name="ext_files" path="." />
-    <external-path name="external_downloads" path="Download" />
-    <files-path name="files" path="." />
+    <external-media-path name="media" path="Downloads/" />
+    <external-files-path name="ext_files" path="Downloads/" />
 </paths>

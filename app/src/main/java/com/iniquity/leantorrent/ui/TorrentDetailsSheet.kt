@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -54,12 +53,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iniquity.leantorrent.engine.TorrentDetails
@@ -68,8 +67,12 @@ import com.iniquity.leantorrent.engine.TorrentNameResolver
 import com.iniquity.leantorrent.engine.TorrentTrackerItem
 import com.iniquity.leantorrent.engine.TorrentTransferState
 import com.iniquity.leantorrent.ui.components.BadgePill
+import com.iniquity.leantorrent.ui.components.ConfirmActionDialog
+import com.iniquity.leantorrent.ui.components.RateLimitField
+import com.iniquity.leantorrent.ui.components.SettingActionRow
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
+import com.iniquity.leantorrent.util.parseRateLimitKBps
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,9 +94,9 @@ fun TorrentDetailsSheet(
     onRemoveDeleteFiles: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var confirmDeleteFiles by remember { mutableStateOf(false) }
-    var showRateLimitDialog by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var confirmDeleteFiles by rememberSaveable { mutableStateOf(false) }
+    var showRateLimitDialog by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -163,29 +166,16 @@ fun TorrentDetailsSheet(
     }
 
     if (confirmDeleteFiles) {
-        AlertDialog(
-            onDismissRequest = { confirmDeleteFiles = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Delete Torrent & Files?") },
-            text = {
-                Text("This removes \"${details.name}\" and permanently deletes its downloaded files from storage.")
+        ConfirmActionDialog(
+            title = "Delete Torrent & Files?",
+            message = "This removes \"${details.name}\" and permanently deletes its downloaded files from storage.",
+            confirmLabel = "Delete Files",
+            onConfirm = {
+                confirmDeleteFiles = false
+                onRemoveDeleteFiles()
+                onDismiss()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDeleteFiles = false
-                        onRemoveDeleteFiles()
-                        onDismiss()
-                    }
-                ) {
-                    Text("Delete Files", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDeleteFiles = false }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { confirmDeleteFiles = false }
         )
     }
 
@@ -313,48 +303,16 @@ private fun OverviewTab(
             }
         }
 
-        Surface(
+        val dlText = if (details.downloadLimitKBps > 0) "${details.downloadLimitKBps} KB/s" else "Unlimited"
+        val ulText = if (details.uploadLimitKBps > 0) "${details.uploadLimitKBps} KB/s" else "Unlimited"
+        SettingActionRow(
+            icon = Icons.Default.Speed,
+            title = if (isPatron) "Speed Limits" else "Speed Limits (Patron)",
+            subtitle = "DL: $dlText · UL: $ulText",
             onClick = onOpenRateLimits,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Speed,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Column {
-                        Text(
-                            text = if (isPatron) "Speed Limits" else "Speed Limits (Patron)",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        val dlText = if (details.downloadLimitKBps > 0) "${details.downloadLimitKBps} KB/s" else "Unlimited"
-                        val ulText = if (details.uploadLimitKBps > 0) "${details.uploadLimitKBps} KB/s" else "Unlimited"
-                        Text(
-                            text = "DL: $dlText · UL: $ulText",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                if (!isPatron) {
-                    BadgePill(label = "PATRON")
-                }
-            }
-        }
+            badgeLabel = if (!isPatron) "PATRON" else null,
+            monospaceSubtitle = true
+        )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
@@ -553,10 +511,10 @@ private fun RateLimitsDialog(
     onDismiss: () -> Unit,
     onSave: (Int, Int) -> Unit
 ) {
-    var dlInput by remember(initialDownloadKBps) {
+    var dlInput by rememberSaveable(initialDownloadKBps) {
         mutableStateOf(if (initialDownloadKBps > 0) initialDownloadKBps.toString() else "")
     }
-    var ulInput by remember(initialUploadKBps) {
+    var ulInput by rememberSaveable(initialUploadKBps) {
         mutableStateOf(if (initialUploadKBps > 0) initialUploadKBps.toString() else "")
     }
 
@@ -571,22 +529,16 @@ private fun RateLimitsDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
+                RateLimitField(
                     value = dlInput,
-                    onValueChange = { dlInput = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Max Download (KB/s)") },
-                    placeholder = { Text("0 (Unlimited)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
+                    onValueChange = { dlInput = it },
+                    label = "Max Download (KB/s)",
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                RateLimitField(
                     value = ulInput,
-                    onValueChange = { ulInput = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Max Upload (KB/s)") },
-                    placeholder = { Text("0 (Unlimited)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
+                    onValueChange = { ulInput = it },
+                    label = "Max Upload (KB/s)",
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -594,9 +546,7 @@ private fun RateLimitsDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val dl = dlInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
-                    val ul = ulInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
-                    onSave(dl, ul)
+                    onSave(parseRateLimitKBps(dlInput), parseRateLimitKBps(ulInput))
                 }
             ) {
                 Text("Apply")

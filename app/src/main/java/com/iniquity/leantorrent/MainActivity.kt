@@ -31,6 +31,7 @@ import com.iniquity.leantorrent.service.TorrentForegroundService
 import com.iniquity.leantorrent.ui.IconManager
 import com.iniquity.leantorrent.ui.LauncherIconOption
 import com.iniquity.leantorrent.ui.LeanTorrentScreen
+import com.iniquity.leantorrent.ui.SettingsActions
 import com.iniquity.leantorrent.ui.theme.AccentTheme
 import com.iniquity.leantorrent.ui.theme.LeanTorrentTheme
 import java.io.File
@@ -43,10 +44,7 @@ class MainActivity : ComponentActivity() {
     private val openTorrentLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) {
-            TorrentForegroundService.start(this)
-            TorrentEngine.addTorrentFile(this, uri)
-        }
+        if (uri != null) importTorrentUri(uri)
     }
 
     private val openSafTreeLauncher = registerForActivityResult(
@@ -75,10 +73,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        TorrentEngine.initialize(applicationContext)
-        BillingManager.initialize(applicationContext)
         requestNotificationPermissionAndStartService()
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
 
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             when (event) {
@@ -109,7 +107,9 @@ class MainActivity : ComponentActivity() {
             val debugOverride by BillingManager.debugOverride.collectAsStateWithLifecycle()
             val billingError by BillingManager.billingError.collectAsStateWithLifecycle()
             val guardPauseReason by TorrentEngine.guardPauseReason.collectAsStateWithLifecycle()
+            val isVpnActive by TorrentEngine.isVpnActive.collectAsStateWithLifecycle()
             val lastError by TorrentEngine.lastError.collectAsStateWithLifecycle()
+            val isImportingBlocklist by TorrentEngine.isImportingBlocklist.collectAsStateWithLifecycle()
 
             val activeAccent = remember(isPatron, settings.accentThemeId) {
                 if (isPatron) AccentTheme.fromId(settings.accentThemeId) else AccentTheme.EMERALD_CYAN
@@ -127,25 +127,6 @@ class MainActivity : ComponentActivity() {
                     TorrentEngine.togglePause(hash)
                 }
             }
-            val onStopSeedingCb = remember { { hash: String -> TorrentEngine.stopSeeding(hash) } }
-            val onToggleSequentialCb = remember { { hash: String -> TorrentEngine.toggleSequential(hash) } }
-            val onForceRecheckCb = remember { { hash: String -> TorrentEngine.forceRecheck(hash) } }
-            val onForceReannounceCb = remember { { hash: String -> TorrentEngine.forceReannounce(hash) } }
-            val onSetFilePriorityCb = remember {
-                { hash: String, fileIndex: Int, enabled: Boolean ->
-                    TorrentEngine.setFilePriority(hash, fileIndex, enabled)
-                }
-            }
-            val onSetRateLimitsCb = remember {
-                { hash: String, dl: Int, ul: Int ->
-                    TorrentEngine.setTorrentRateLimits(hash, dl, ul)
-                }
-            }
-            val onCopyMagnetCb = remember { { magnet: String -> copyMagnetToClipboard(magnet) } }
-            val onOpenVideoCb = remember { { path: String -> openVideoFile(path) } }
-            val onRemoveTorrentCb = remember {
-                { hash: String, deleteFiles: Boolean -> TorrentEngine.removeTorrent(hash, deleteFiles) }
-            }
             val onAddMagnetCb = remember {
                 { magnet: String ->
                     TorrentForegroundService.start(this@MainActivity)
@@ -159,12 +140,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
-            val onImportTorrentUriCb = remember {
-                { uri: Uri ->
-                    TorrentForegroundService.start(this@MainActivity)
-                    TorrentEngine.addTorrentFile(this@MainActivity, uri)
-                }
-            }
             val onDismissClipboardMagnetCb = remember {
                 {
                     lastDismissedMagnet = clipboardMagnet
@@ -176,26 +151,36 @@ class MainActivity : ComponentActivity() {
                     BillingManager.launchPurchaseFlow(this@MainActivity, tier.productId)
                 }
             }
-            val onSelectDebugOverrideCb = remember {
-                { override: com.iniquity.leantorrent.billing.DebugTierOverride ->
-                    BillingManager.setDebugOverride(override)
-                }
+            val settingsActions = remember {
+                SettingsActions(
+                    onSelectDebugOverride = BillingManager::setDebugOverride,
+                    onSaveOutgoingInterfaces = TorrentEngine::updateOutgoingInterfaces,
+                    onSaveVpnOnly = TorrentEngine::updateVpnOnly,
+                    onSaveWifiOnly = TorrentEngine::updateWifiOnly,
+                    onSaveBatteryThreshold = TorrentEngine::updatePauseBelowBatteryPercent,
+                    onSaveGlobalRateLimits = TorrentEngine::updateGlobalRateLimits,
+                    onSaveEncryptionMode = TorrentEngine::updateEncryptionMode,
+                    onSaveDhtEnabled = TorrentEngine::updateDhtEnabled,
+                    onSavePexEnabled = TorrentEngine::updatePexEnabled,
+                    onSaveLsdEnabled = TorrentEngine::updateLsdEnabled,
+                    onSaveAmoledTheme = TorrentEngine::updateAmoledTheme,
+                    onSaveAutoFilterJunk = TorrentEngine::updateAutoFilterJunkFiles,
+                    onSaveAutoSortCompleted = TorrentEngine::updateAutoSortCompleted,
+                    onSaveAccentTheme = TorrentEngine::updateAccentTheme,
+                    onSelectLauncherIcon = { option ->
+                        TorrentEngine.updateLauncherIcon(option.id)
+                        IconManager.applyLauncherIcon(this@MainActivity, option)
+                    },
+                    onPickSafFolder = { openSafTreeLauncher.launch(null) },
+                    onClearSafFolder = { TorrentEngine.updateSafTreeUri(null) },
+                    onToggleIpBlocklist = TorrentEngine::updateIpBlocklistEnabled,
+                    onSaveIpBlocklistUrl = TorrentEngine::updateIpBlocklistUrl,
+                    onFetchIpBlocklistUrl = TorrentEngine::fetchIpBlocklistFromUrl,
+                    onToggleIpBlocklistAutoUpdateWeekly = TorrentEngine::updateIpBlocklistAutoUpdateWeekly,
+                    onImportIpBlocklist = TorrentEngine::importIpBlocklist,
+                    onClearIpBlocklist = TorrentEngine::clearIpBlocklist
+                )
             }
-            val onSaveOutgoingInterfacesCb = remember { { ifaces: String -> TorrentEngine.updateOutgoingInterfaces(ifaces) } }
-            val onSaveWifiOnlyCb = remember { { enabled: Boolean -> TorrentEngine.updateWifiOnly(enabled) } }
-            val onSaveBatteryThresholdCb = remember { { percent: Int -> TorrentEngine.updatePauseBelowBatteryPercent(percent) } }
-            val onSaveAmoledThemeCb = remember { { enabled: Boolean -> TorrentEngine.updateAmoledTheme(enabled) } }
-            val onSaveAutoFilterJunkCb = remember { { enabled: Boolean -> TorrentEngine.updateAutoFilterJunkFiles(enabled) } }
-            val onSaveAutoSortCompletedCb = remember { { enabled: Boolean -> TorrentEngine.updateAutoSortCompleted(enabled) } }
-            val onSaveAccentThemeCb = remember { { id: String -> TorrentEngine.updateAccentTheme(id) } }
-            val onSelectLauncherIconCb = remember {
-                { option: LauncherIconOption ->
-                    TorrentEngine.updateLauncherIcon(option.id)
-                    IconManager.applyLauncherIcon(this@MainActivity, option)
-                }
-            }
-            val onPickSafFolderCb = remember { { openSafTreeLauncher.launch(null) } }
-            val onClearSafFolderCb = remember { { TorrentEngine.updateSafTreeUri(null) } }
             val onClearErrorCb = remember {
                 {
                     TorrentEngine.clearError()
@@ -213,6 +198,7 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     isPro = isPro,
                     isPatron = isPatron,
+                    isVpnActive = isVpnActive,
                     tierPrices = tierPrices,
                     debugOverride = debugOverride,
                     guardPauseReason = guardPauseReason,
@@ -220,32 +206,23 @@ class MainActivity : ComponentActivity() {
                     lastError = lastError ?: billingError,
                     onTogglePauseAll = onTogglePauseAllCb,
                     onToggleTorrentPause = onToggleTorrentPauseCb,
-                    onStopSeeding = onStopSeedingCb,
-                    onToggleSequential = onToggleSequentialCb,
-                    onForceRecheck = onForceRecheckCb,
-                    onForceReannounce = onForceReannounceCb,
-                    onSetFilePriority = onSetFilePriorityCb,
-                    onSetRateLimits = onSetRateLimitsCb,
-                    onCopyMagnet = onCopyMagnetCb,
+                    onStopSeeding = TorrentEngine::stopSeeding,
+                    onToggleSequential = TorrentEngine::toggleSequential,
+                    onForceRecheck = TorrentEngine::forceRecheck,
+                    onForceReannounce = TorrentEngine::forceReannounce,
+                    onSetFilePriority = TorrentEngine::setFilePriority,
+                    onSetRateLimits = TorrentEngine::setTorrentRateLimits,
+                    onCopyMagnet = ::copyMagnetToClipboard,
                     onGetTorrentDetails = TorrentEngine::getTorrentDetails,
-                    onOpenVideo = onOpenVideoCb,
-                    onRemoveTorrent = onRemoveTorrentCb,
+                    onOpenVideo = ::openVideoFile,
+                    onRemoveTorrent = TorrentEngine::removeTorrent,
                     onAddMagnet = onAddMagnetCb,
                     onPickTorrentFile = onPickTorrentFileCb,
-                    onImportTorrentUri = onImportTorrentUriCb,
+                    onImportTorrentUri = ::importTorrentUri,
                     onDismissClipboardMagnet = onDismissClipboardMagnetCb,
                     onPurchaseTier = onPurchaseTierCb,
-                    onSelectDebugOverride = onSelectDebugOverrideCb,
-                    onSaveOutgoingInterfaces = onSaveOutgoingInterfacesCb,
-                    onSaveWifiOnly = onSaveWifiOnlyCb,
-                    onSaveBatteryThreshold = onSaveBatteryThresholdCb,
-                    onSaveAmoledTheme = onSaveAmoledThemeCb,
-                    onSaveAutoFilterJunk = onSaveAutoFilterJunkCb,
-                    onSaveAutoSortCompleted = onSaveAutoSortCompletedCb,
-                    onSaveAccentTheme = onSaveAccentThemeCb,
-                    onSelectLauncherIcon = onSelectLauncherIconCb,
-                    onPickSafFolder = onPickSafFolderCb,
-                    onClearSafFolder = onClearSafFolderCb,
+                    isImportingBlocklist = isImportingBlocklist,
+                    settingsActions = settingsActions,
                     onClearError = onClearErrorCb
                 )
             }
@@ -261,16 +238,20 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val data = intent.data ?: return
+        intent.action = Intent.ACTION_MAIN
+        intent.data = null
         when (data.scheme?.lowercase()) {
             "magnet" -> {
                 TorrentForegroundService.start(this)
                 TorrentEngine.addMagnet(data.toString())
             }
-            "content", "file" -> {
-                TorrentForegroundService.start(this)
-                TorrentEngine.addTorrentFile(this, data)
-            }
+            "content", "file" -> importTorrentUri(data)
         }
+    }
+
+    private fun importTorrentUri(uri: Uri) {
+        TorrentForegroundService.start(this)
+        TorrentEngine.addTorrentFile(this, uri)
     }
 
     private fun sniffClipboardForMagnet() {
@@ -295,7 +276,12 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Video file not ready yet", Toast.LENGTH_SHORT).show()
             return
         }
-        val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+        val uri = runCatching {
+            FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+        }.getOrElse {
+            Toast.makeText(this, "Unable to open video file", Toast.LENGTH_SHORT).show()
+            return
+        }
         val ext = file.extension.lowercase()
         val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "video/*"
         val viewIntent = Intent(Intent.ACTION_VIEW).apply {

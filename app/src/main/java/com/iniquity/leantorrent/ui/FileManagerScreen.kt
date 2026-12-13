@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,14 +73,13 @@ import com.iniquity.leantorrent.files.FileFilterTab
 import com.iniquity.leantorrent.files.FileScannerRepository
 import com.iniquity.leantorrent.files.ScannedFileItem
 import com.iniquity.leantorrent.ui.components.BadgePill
+import com.iniquity.leantorrent.ui.components.ConfirmActionDialog
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -101,8 +101,8 @@ fun FileManagerScreen(
 
     var items by remember { mutableStateOf<List<ScannedFileItem>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
-    var selectedFilter by remember { mutableStateOf(FileFilterTab.ALL) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedFilter by rememberSaveable { mutableStateOf(FileFilterTab.ALL) }
+    var selectedIds by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
 
     var renameTarget by remember { mutableStateOf<ScannedFileItem?>(null) }
     var moveTargets by remember { mutableStateOf<List<ScannedFileItem>?>(null) }
@@ -375,52 +375,41 @@ fun FileManagerScreen(
     }
 
     deleteTargets?.let { targets ->
-        AlertDialog(
-            onDismissRequest = { deleteTargets = null },
-            title = { Text("Delete ${targets.size} file(s)?") },
-            text = {
-                Text(
-                    if (targets.size == 1) "Delete \"${targets.first().name}\" permanently?"
-                    else "Delete ${targets.size} selected files permanently? This cannot be undone."
-                )
+        ConfirmActionDialog(
+            title = "Delete ${targets.size} file(s)?",
+            message = if (targets.size == 1) {
+                "Delete \"${targets.first().name}\" permanently?"
+            } else {
+                "Delete ${targets.size} selected files permanently? This cannot be undone."
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val toDelete = targets
-                        deleteTargets = null
-                        FileScannerRepository.opScope.launch {
-                            val protected = TorrentEngine.getProtectedTorrentPaths()
-                            val result = FileScannerRepository.deleteItems(
-                                context = context,
-                                items = toDelete,
-                                protectedPaths = protected
-                            )
-                            withContext(Dispatchers.Main) {
-                                result
-                                    .onSuccess { batch ->
-                                        selectedIds = emptySet()
-                                        val msg = if (batch.skippedProtected > 0) {
-                                            "Deleted ${batch.processed} file(s) (${batch.skippedProtected} active skipped)"
-                                        } else {
-                                            "Deleted ${batch.processed} file(s)"
-                                        }
-                                        onShowMessage(msg)
-                                        refreshScan()
-                                    }
-                                    .onFailure { onShowMessage(it.message ?: "Delete failed") }
+            confirmLabel = "Delete",
+            onConfirm = {
+                val toDelete = targets
+                deleteTargets = null
+                FileScannerRepository.opScope.launch {
+                    val protected = TorrentEngine.getProtectedTorrentPaths()
+                    val result = FileScannerRepository.deleteItems(
+                        context = context,
+                        items = toDelete,
+                        protectedPaths = protected
+                    )
+                    withContext(Dispatchers.Main) {
+                        result
+                            .onSuccess { batch ->
+                                selectedIds = emptySet()
+                                val msg = if (batch.skippedProtected > 0) {
+                                    "Deleted ${batch.processed} file(s) (${batch.skippedProtected} active skipped)"
+                                } else {
+                                    "Deleted ${batch.processed} file(s)"
+                                }
+                                onShowMessage(msg)
+                                refreshScan()
                             }
-                        }
+                            .onFailure { onShowMessage(it.message ?: "Delete failed") }
                     }
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { deleteTargets = null }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { deleteTargets = null }
         )
     }
 
@@ -689,14 +678,13 @@ private fun FileInfoDialog(
         title = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoRow("Location", item.displayLocation)
-                InfoRow("Size", formatBytes(item.sizeBytes))
-                InfoRow("MIME Type", item.mimeType)
+                com.iniquity.leantorrent.ui.components.LabeledValue("Location", item.displayLocation, monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue("Size", formatBytes(item.sizeBytes), monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue("MIME Type", item.mimeType, monospace = true, compactLabel = true)
                 val formattedDate = remember(item.lastModifiedMs) {
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                        .format(Date(item.lastModifiedMs))
+                    com.iniquity.leantorrent.util.formatTimestamp(item.lastModifiedMs)
                 }
-                InfoRow("Modified", formattedDate)
+                com.iniquity.leantorrent.ui.components.LabeledValue("Modified", formattedDate, monospace = true, compactLabel = true)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 when {
                     computing -> {
@@ -708,7 +696,7 @@ private fun FileInfoDialog(
                             Text("Computing SHA-256…", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    sha256 != null -> InfoRow("SHA-256", sha256!!)
+                    sha256 != null -> com.iniquity.leantorrent.ui.components.LabeledValue("SHA-256", sha256!!, monospace = true, compactLabel = true)
                     else -> {
                         OutlinedButton(
                             onClick = {
@@ -731,19 +719,4 @@ private fun FileInfoDialog(
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-        )
-    }
 }

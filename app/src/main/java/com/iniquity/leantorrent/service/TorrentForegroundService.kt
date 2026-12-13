@@ -38,7 +38,13 @@ class TorrentForegroundService : Service() {
         super.onCreate()
         TorrentEngine.initialize(applicationContext)
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(emptyList(), false))
+        val foregroundStarted = runCatching {
+            startForeground(NOTIFICATION_ID, buildNotification(emptyList(), false, null))
+        }.isSuccess
+        if (!foregroundStarted) {
+            stopSelf()
+            return
+        }
         observeEngineState()
     }
 
@@ -96,11 +102,15 @@ class TorrentForegroundService : Service() {
     private fun observeEngineState() {
         observerJob?.cancel()
         observerJob = serviceScope.launch {
-            combine(TorrentEngine.torrents, TorrentEngine.isAllPaused) { torrents, allPaused ->
-                torrents to allPaused
-            }.collect { (torrents, allPaused) ->
+            combine(
+                TorrentEngine.torrents,
+                TorrentEngine.isAllPaused,
+                TorrentEngine.guardPauseReason
+            ) { torrents, allPaused, guardReason ->
+                Triple(torrents, allPaused, guardReason)
+            }.collect { (torrents, allPaused, guardReason) ->
                 if (isStopping) return@collect
-                val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused
+                val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused && guardReason == null
                 if (hasActiveTransfer) {
                     acquireLocks()
                 } else {
@@ -109,7 +119,10 @@ class TorrentForegroundService : Service() {
 
                 val notificationManager =
                     getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.notify(NOTIFICATION_ID, buildNotification(torrents, allPaused))
+                notificationManager.notify(
+                    NOTIFICATION_ID,
+                    buildNotification(torrents, allPaused, guardReason)
+                )
             }
         }
     }
@@ -166,12 +179,17 @@ class TorrentForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(torrents: List<TorrentStatusItem>, allPaused: Boolean): Notification {
-        val totalDown = torrents.sumOf { it.downloadRateBytes }
-        val totalUp = torrents.sumOf { it.uploadRateBytes }
+    private fun buildNotification(
+        torrents: List<TorrentStatusItem>,
+        allPaused: Boolean,
+        guardPauseReason: String?
+    ): Notification {
+        val totalDown = torrents.sumOf { it.downloadRateBytes.toLong() }
+        val totalUp = torrents.sumOf { it.uploadRateBytes.toLong() }
         val activeCount = torrents.count { !it.isPaused }
 
         val contentText = when {
+            guardPauseReason != null && torrents.isNotEmpty() -> guardPauseReason
             torrents.isEmpty() -> "Idle — no active torrents"
             allPaused || activeCount == 0 -> "Paused (${torrents.size} queued)"
             else -> "$activeCount active • ↓ ${formatSpeed(totalDown)} • ↑ ${formatSpeed(totalUp)}"
@@ -189,19 +207,39 @@ class TorrentForegroundService : Service() {
         val effectivelyPaused = allPaused || (torrents.isNotEmpty() && torrents.all { it.isPaused })
         val toggleAction = if (effectivelyPaused) ACTION_RESUME_ALL else ACTION_PAUSE_ALL
         val toggleLabel = if (effectivelyPaused) "Resume" else "Pause"
-        val togglePendingIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, TorrentForegroundService::class.java).setAction(toggleAction),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val toggleIntent = Intent(this, TorrentForegroundService::class.java).setAction(toggleAction)
+        val togglePendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(
+                this,
+                1,
+                toggleIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getService(
+                this,
+                1,
+                toggleIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
-        val stopPendingIntent = PendingIntent.getService(
-            this,
-            2,
-            Intent(this, TorrentForegroundService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val stopIntent = Intent(this, TorrentForegroundService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(
+                this,
+                2,
+                stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getService(
+                this,
+                2,
+                stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -229,10 +267,12 @@ class TorrentForegroundService : Service() {
 
         fun start(context: Context) {
             val intent = Intent(context, TorrentForegroundService::class.java).setAction(ACTION_START)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
             }
         }
     }
