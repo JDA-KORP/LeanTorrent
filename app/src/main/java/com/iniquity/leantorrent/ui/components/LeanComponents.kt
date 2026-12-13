@@ -29,11 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.ui.theme.LeanColors
 
 @Composable
@@ -87,7 +90,9 @@ fun BadgePill(
                 fontFamily = FontFamily.Monospace,
                 fontWeight = fontWeight
             ),
-            color = color
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -116,7 +121,9 @@ fun StatusPill(label: String, color: Color) {
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace
                 ),
-                color = color
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -358,7 +365,7 @@ fun ConfirmActionDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -375,7 +382,7 @@ fun RateLimitField(
         value = value,
         onValueChange = { next -> onValueChange(next.filter { it.isDigit() }.take(7)) },
         label = { Text(label) },
-        placeholder = { Text("0 (Unlimited)") },
+        placeholder = { Text(stringResource(R.string.rate_limit_placeholder_unlimited)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier

@@ -47,10 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.engine.CreatedTorrentResult
 import com.iniquity.leantorrent.engine.PieceSizeOption
 import com.iniquity.leantorrent.engine.TorrentCreator
@@ -131,11 +134,11 @@ fun CreateTorrentSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Create .torrent",
+                    text = stringResource(R.string.create_torrent_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                BadgePill(label = "PATRON")
+                BadgePill(label = stringResource(R.string.badge_patron))
             }
 
             Row(
@@ -148,7 +151,11 @@ fun CreateTorrentSheet(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Pick File")
+                    Text(
+                        text = stringResource(R.string.create_torrent_pick_file),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 OutlinedButton(
                     onClick = { pickFolderLauncher.launch(null) },
@@ -156,13 +163,21 @@ fun CreateTorrentSheet(
                 ) {
                     Icon(Icons.Default.CreateNewFolder, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Pick Folder")
+                    Text(
+                        text = stringResource(R.string.create_torrent_pick_folder),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             selectedUri?.let { uri ->
+                val targetName = uri.lastPathSegment ?: uri.toString()
                 Text(
-                    text = "${if (isTree) "Folder" else "File"}: ${uri.lastPathSegment ?: uri}",
+                    text = stringResource(
+                        if (isTree) R.string.create_torrent_selected_folder else R.string.create_torrent_selected_file,
+                        targetName
+                    ),
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -171,8 +186,8 @@ fun CreateTorrentSheet(
             OutlinedTextField(
                 value = trackersInput,
                 onValueChange = { trackersInput = it },
-                label = { Text("Tracker URLs (optional, one per line)") },
-                placeholder = { Text("udp://tracker.opentrackr.org:1337/announce") },
+                label = { Text(stringResource(R.string.create_torrent_trackers_label)) },
+                placeholder = { Text(stringResource(R.string.create_torrent_trackers_placeholder)) },
                 minLines = 2,
                 maxLines = 4,
                 modifier = Modifier.fillMaxWidth()
@@ -181,13 +196,13 @@ fun CreateTorrentSheet(
             OutlinedTextField(
                 value = commentInput,
                 onValueChange = { commentInput = it },
-                label = { Text("Comment (optional)") },
+                label = { Text(stringResource(R.string.create_torrent_comment_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
             Text(
-                text = "Piece Size",
+                text = stringResource(R.string.create_torrent_piece_size),
                 style = MaterialTheme.typography.labelLarge
             )
             FlowRow(
@@ -198,14 +213,14 @@ fun CreateTorrentSheet(
                     FilterChip(
                         selected = pieceSize == option,
                         onClick = { pieceSize = option },
-                        label = { Text(option.label) }
+                        label = { Text(option.localizedLabel()) }
                     )
                 }
             }
 
             SettingToggleRow(
-                title = "Private Torrent",
-                subtitle = "Disable DHT/PEX for private trackers",
+                title = stringResource(R.string.create_torrent_private_title),
+                subtitle = stringResource(R.string.create_torrent_private_subtitle),
                 checked = isPrivate,
                 onCheckedChange = { isPrivate = it }
             )
@@ -240,7 +255,7 @@ fun CreateTorrentSheet(
                         ).onSuccess { created ->
                             result = created
                         }.onFailure { err ->
-                            errorText = err.message ?: "Failed to create .torrent"
+                            errorText = err.message ?: context.getString(R.string.create_torrent_error_failed)
                         }
                         isCreating = false
                     }
@@ -255,9 +270,9 @@ fun CreateTorrentSheet(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Hashing & Building…")
+                    Text(stringResource(R.string.create_torrent_hashing))
                 } else {
-                    Text("Build .torrent")
+                    Text(stringResource(R.string.create_torrent_build_action))
                 }
             }
 
@@ -274,13 +289,13 @@ fun CreateTorrentSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Created ${created.torrentFile.name}",
+                            text = stringResource(R.string.create_torrent_created_title, created.torrentFile.name),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = LeanColors.EmeraldAccent
                         )
                         Text(
-                            text = "Payload: ${formatBytes(created.totalBytes)}",
+                            text = stringResource(R.string.create_torrent_payload_size, formatBytes(created.totalBytes)),
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
                         )
                         Row(
@@ -301,7 +316,7 @@ fun CreateTorrentSheet(
                                             onDismiss()
                                         }.onFailure { err ->
                                             isPreparingSeed = false
-                                            errorText = err.message ?: "Failed to prepare payload for seeding"
+                                            errorText = err.message ?: context.getString(R.string.create_torrent_error_prepare_seed)
                                         }
                                     }
                                 },
@@ -310,7 +325,11 @@ fun CreateTorrentSheet(
                             ) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                                 Spacer(Modifier.width(4.dp))
-                                Text("Start Seeding")
+                                Text(
+                                    text = stringResource(R.string.create_torrent_start_seeding),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             OutlinedButton(
                                 onClick = {
@@ -325,14 +344,21 @@ fun CreateTorrentSheet(
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     context.startActivity(
-                                        Intent.createChooser(shareIntent, "Share ${created.torrentFile.name}")
+                                        Intent.createChooser(
+                                            shareIntent,
+                                            context.getString(R.string.create_torrent_share_chooser, created.torrentFile.name)
+                                        )
                                     )
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null)
                                 Spacer(Modifier.width(4.dp))
-                                Text("Share")
+                                Text(
+                                    text = stringResource(R.string.action_share),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

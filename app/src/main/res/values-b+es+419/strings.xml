@@ -1,0 +1,326 @@
+<resources>
+    <!-- Common -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_remove">Quitar</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="action_stop">Detener</string>
+    <string name="action_copy">Copiar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="rate_limit_placeholder_unlimited">0 (Sin límite)</string>
+    <string name="toast_folder_permission_failed">No se pudo guardar el permiso de carpeta</string>
+    <string name="clipboard_label_magnet_uri">URI Magnet</string>
+    <string name="toast_magnet_copied">Enlace Magnet copiado</string>
+    <string name="toast_video_not_ready">El vídeo aún no está listo</string>
+    <string name="toast_video_open_failed">No se pudo abrir el vídeo</string>
+    <string name="toast_no_video_player">No se encontró ningún reproductor de vídeo</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_transfers_name">Torrents activos</string>
+    <string name="notification_channel_transfers_desc">Muestra velocidades activas de descarga y subida</string>
+    <string name="notification_status_idle">Inactivo — sin torrents activos</string>
+    <plurals name="notification_status_paused_queued">
+        <item quantity="one">En pausa (%1$d en cola)</item>
+        <item quantity="many">En pausa (%1$d en cola)</item>
+        <item quantity="other">En pausa (%1$d en cola)</item>
+    </plurals>
+    <string name="notification_status_active">%1$d activos • ↓ %2$s • ↑ %3$s</string>
+
+    <!-- Billing -->
+    <string name="cd_patron_tier_active">Nivel Patron activo</string>
+    <string name="cd_pro_tier_active">Nivel Pro activo</string>
+    <string name="cd_tier_owned">Activo</string>
+    <string name="billing_dialog_title">Apoyar a LeanTorrent</string>
+    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_desc">Gestor y escáner de archivos local, AMOLED #000000, solo Wi-Fi y protección de batería</string>
+    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_desc">Todo Pro + crear archivos .torrent, insignia PATRON, 4 temas HUD, 4 iconos y límites por torrent</string>
+    <string name="billing_tier_supporter">Colaborador</string>
+    <string name="billing_tier_standard_pro">Pro estándar</string>
+    <string name="billing_tier_backer">Backer</string>
+    <string name="billing_tier_patron">Patron</string>
+    <string name="billing_unlocks_patron">Desbloquea Pro + extras Patron</string>
+    <string name="billing_unlocks_pro">Desbloquea LeanTorrent Pro</string>
+
+    <!-- Create Torrent -->
+    <string name="create_torrent_title">Crear .torrent</string>
+    <string name="create_torrent_pick_file">Elegir archivo</string>
+    <string name="create_torrent_pick_folder">Elegir carpeta</string>
+    <string name="create_torrent_selected_folder">Carpeta: %1$s</string>
+    <string name="create_torrent_selected_file">Archivo: %1$s</string>
+    <string name="create_torrent_trackers_label">URLs de trackers (opcional, una por línea)</string>
+    <string name="create_torrent_comment_label">Comentario (opcional)</string>
+    <string name="create_torrent_piece_size">Tamaño de pieza</string>
+    <string name="create_torrent_private_title">Torrent privado</string>
+    <string name="create_torrent_private_subtitle">Desactivar DHT/PeX para trackers privados</string>
+    <string name="create_torrent_error_failed">Error al crear .torrent</string>
+    <string name="create_torrent_hashing">Calculando hash y creando…</string>
+    <string name="create_torrent_build_action">Crear .torrent</string>
+    <string name="create_torrent_created_title">Creado %1$s</string>
+    <string name="create_torrent_payload_size">Contenido: %1$s</string>
+    <string name="create_torrent_error_prepare_seed">Error al preparar el contenido para compartir</string>
+    <string name="create_torrent_start_seeding">Empezar a compartir</string>
+    <string name="create_torrent_share_chooser">Compartir %1$s</string>
+
+    <!-- Torrent Details -->
+    <string name="details_tab_overview">Resumen</string>
+    <string name="details_tab_files">Archivos (%1$d)</string>
+    <string name="details_tab_trackers">Trackers (%1$d)</string>
+    <string name="details_delete_dialog_title">¿Eliminar torrent y archivos?</string>
+    <string name="details_delete_dialog_message">Esto quita \"%1$s\" y elimina permanentemente sus archivos descargados del almacenamiento.</string>
+    <string name="details_action_delete_files">Eliminar archivos</string>
+    <string name="details_stat_seeds">Semillas</string>
+    <string name="details_stat_peers">Pares</string>
+    <string name="details_stat_ratio">Ratio</string>
+    <string name="details_stat_down_up">Bajada / Subida</string>
+    <string name="details_save_path">Ruta de guardado</string>
+    <string name="details_action_stop_seeding">Dejar de compartir</string>
+    <string name="details_action_stream_mode">Modo stream</string>
+    <string name="details_action_force_recheck">Forzar comprobación</string>
+    <string name="details_action_copy_magnet">Copiar Magnet</string>
+    <string name="details_speed_limit_kbps">%1$d KB/s</string>
+    <string name="details_speed_limit_unlimited">Sin límite</string>
+    <string name="details_speed_limits_title">Límites de velocidad</string>
+    <string name="details_speed_limits_patron_title">Límites de velocidad (Patron)</string>
+    <string name="details_speed_limits_subtitle">Bajada: %1$s · Subida: %2$s</string>
+    <string name="details_action_remove_keep">Quitar (conservar)</string>
+    <string name="details_files_waiting_metadata">Esperando metadatos del torrent…</string>
+    <string name="details_action_reannounce">Reanunciar</string>
+    <string name="details_trackers_empty">Sin trackers configurados (usando DHT / PeX / LSD).</string>
+    <string name="details_tracker_tier_status">Nivel %1$d · %2$s</string>
+    <string name="details_rate_limits_dialog_title">Límites por torrent</string>
+    <string name="details_rate_limits_dialog_hint">Usa 0 o deja en blanco para sin límite.</string>
+    <string name="details_rate_limits_max_download">Descarga máx. (KB/s)</string>
+    <string name="details_rate_limits_max_upload">Subida máx. (KB/s)</string>
+    <string name="action_apply">Aplicar</string>
+
+    <!-- Torrent List -->
+    <string name="cd_create_torrent">Crear .torrent</string>
+    <string name="cd_settings">Ajustes</string>
+    <string name="cd_add_torrent">Añadir torrent</string>
+    <string name="tab_transfers">Transferencias</string>
+    <string name="tab_files">Archivos</string>
+    <string name="snackbar_imported_torrent">Importado %1$s</string>
+    <string name="vpn_status_active">VPN: Activa</string>
+    <string name="vpn_status_down">VPN: Caída</string>
+    <string name="vpn_status_interface">VPN: %1$s</string>
+    <string name="vpn_status_interface_down">VPN: %1$s (Caída)</string>
+    <string name="vpn_status_unbound">Sin enlazar</string>
+    <string name="cd_resume_all">Reanudar todo</string>
+    <string name="cd_pause_all">Pausar todo</string>
+    <string name="empty_state_title">Listo para transferencias</string>
+    <string name="empty_state_subtitle">Cero telemetría, almacenamiento aislado y enlace opcional de interfaz VPN. Añade un enlace Magnet o archivo .torrent para empezar.</string>
+    <string name="action_paste_magnet">Pegar enlace Magnet</string>
+    <string name="action_open_torrent_file">Abrir archivo .torrent</string>
+    <string name="clipboard_magnet_detected">Enlace Magnet detectado</string>
+    <string name="action_dismiss">Descartar</string>
+    <string name="torrent_state_downloading">DESCARGANDO</string>
+    <string name="torrent_state_seeding">COMPARTIENDO</string>
+    <string name="torrent_state_checking">COMPROBANDO</string>
+    <string name="torrent_state_metadata">METADATOS</string>
+    <string name="torrent_state_paused">EN PAUSA</string>
+    <string name="torrent_state_error">ERROR</string>
+    <string name="torrent_state_queued">EN COLA</string>
+    <string name="badge_stream">STREAM</string>
+    <string name="cd_open_play_video">Abrir / reproducir vídeo</string>
+    <string name="cd_toggle_stream_mode">Alternar modo stream</string>
+    <string name="cd_torrent_details">Detalles del torrent</string>
+    <plurals name="torrent_peers_count">
+        <item quantity="one">%1$d par</item>
+        <item quantity="many">%1$d pares</item>
+        <item quantity="other">%1$d pares</item>
+    </plurals>
+    <string name="torrent_card_telemetry">↓ %1$s · ↑ %2$s · %3$s · ETA %4$s</string>
+    <string name="add_torrent_dialog_title">Añadir torrent</string>
+    <string name="add_torrent_magnet_label">URI Magnet</string>
+    <string name="add_torrent_choose_file">Elegir archivo .torrent</string>
+    <string name="add_torrent_confirm_magnet">Añadir Magnet</string>
+
+    <!-- File Manager -->
+    <string name="cd_rescan_files">Volver a escanear archivos</string>
+    <plurals name="file_manager_imported_torrents">
+        <item quantity="one">%1$d .torrent importado</item>
+        <item quantity="many">%1$d .torrents importados</item>
+        <item quantity="other">%1$d .torrents importados</item>
+    </plurals>
+    <string name="file_manager_action_cleanup">Limpiar</string>
+    <string name="file_manager_selected_count">%1$d seleccionados</string>
+    <string name="cd_move_selected">Mover seleccionados</string>
+    <string name="cd_delete_selected">Eliminar seleccionados</string>
+    <string name="cd_clear_selection">Limpiar selección</string>
+    <string name="file_manager_empty_title">No se encontraron archivos</string>
+    <string name="file_manager_empty_subtitle">Desliza hacia abajo para volver a escanear el almacenamiento y la carpeta SAF.</string>
+    <string name="file_manager_no_app_to_open">No hay ninguna app instalada para abrir %1$s</string>
+    <string name="file_manager_unable_to_open">No se pudo abrir %1$s</string>
+    <string name="file_manager_share_chooser">Compartir %1$s</string>
+    <string name="file_manager_unable_to_share">No se pudo compartir %1$s</string>
+    <string name="file_manager_renamed_to">Renombrado a %1$s</string>
+    <string name="file_manager_rename_failed">Error al renombrar</string>
+    <plurals name="file_manager_moved_files">
+        <item quantity="one">%1$d archivo movido a %2$s</item>
+        <item quantity="many">%1$d archivos movidos a %2$s</item>
+        <item quantity="other">%1$d archivos movidos a %2$s</item>
+    </plurals>
+    <plurals name="file_manager_moved_files_skipped">
+        <item quantity="one">%1$d archivo movido a %2$s (%3$d activos omitidos)</item>
+        <item quantity="many">%1$d archivos movidos a %2$s (%3$d activos omitidos)</item>
+        <item quantity="other">%1$d archivos movidos a %2$s (%3$d activos omitidos)</item>
+    </plurals>
+    <string name="file_manager_move_failed">Error al mover</string>
+    <plurals name="file_manager_delete_title">
+        <item quantity="one">¿Eliminar %1$d archivo?</item>
+        <item quantity="many">¿Eliminar %1$d archivos?</item>
+        <item quantity="other">¿Eliminar %1$d archivos?</item>
+    </plurals>
+    <string name="file_manager_delete_single_message">¿Eliminar \"%1$s\" permanentemente?</string>
+    <string name="file_manager_delete_multi_message">¿Eliminar %1$d archivos seleccionados permanentemente? Esta acción no se puede deshacer.</string>
+    <plurals name="file_manager_deleted_files">
+        <item quantity="one">%1$d archivo eliminado</item>
+        <item quantity="many">%1$d archivos eliminados</item>
+        <item quantity="other">%1$d archivos eliminados</item>
+    </plurals>
+    <plurals name="file_manager_deleted_files_skipped">
+        <item quantity="one">%1$d archivo eliminado (%2$d activos omitidos)</item>
+        <item quantity="many">%1$d archivos eliminados (%2$d activos omitidos)</item>
+        <item quantity="other">%1$d archivos eliminados (%2$d activos omitidos)</item>
+    </plurals>
+    <string name="file_manager_delete_failed">Error al eliminar</string>
+    <string name="file_manager_locked_title">Gestor y escáner de archivos local</string>
+    <string name="file_manager_locked_subtitle">Escanea Descargas y carpetas ordenadas, importa y limpia archivos .torrent con un toque, mueve/renombra/elimina por lotes, comparte vía FileProvider y verifica sumas SHA-256.</string>
+    <string name="file_manager_unlock_pro">Desbloquear con Pro ($1.99+)</string>
+    <string name="file_manager_badge_imported">IMPORTADO</string>
+    <string name="file_manager_action_import">Importar</string>
+    <string name="cd_file_actions">Acciones de archivo</string>
+    <string name="file_manager_action_move">Mover</string>
+    <string name="file_manager_action_rename">Renombrar</string>
+    <string name="file_manager_action_info_sha256">Info de archivo / SHA-256</string>
+    <string name="file_manager_rename_dialog_title">Renombrar archivo</string>
+    <string name="file_manager_rename_field_label">Nombre de archivo</string>
+    <plurals name="file_manager_move_dialog_title">
+        <item quantity="one">Mover %1$d archivo a…</item>
+        <item quantity="many">Mover %1$d archivos a…</item>
+        <item quantity="other">Mover %1$d archivos a…</item>
+    </plurals>
+    <string name="file_manager_info_location">Ubicación</string>
+    <string name="file_manager_info_size">Tamaño</string>
+    <string name="file_manager_info_mime_type">Tipo MIME</string>
+    <string name="file_manager_info_modified">Modificado</string>
+    <string name="file_manager_computing_sha256">Calculando SHA-256…</string>
+    <string name="file_manager_sha256_error">Error: %1$s</string>
+    <string name="file_manager_compute_sha256">Calcular suma SHA-256</string>
+
+    <!-- Settings -->
+    <string name="settings_dialog_title">Ajustes de motor y privacidad</string>
+    <string name="settings_section_filtering">Filtrado y orden automático</string>
+    <string name="settings_auto_skip_junk_title">Omitir archivos basura</string>
+    <string name="settings_auto_skip_junk_subtitle">Desmarcar .exe, .url y *sample* automáticamente</string>
+    <string name="settings_auto_sort_title">Ordenar descargas completadas</string>
+    <string name="settings_auto_sort_subtitle">Ordenar en Vídeo, Audio, Juegos, Libros u Otros</string>
+    <string name="settings_reviewer_disabled">Modo Pro de revisor desactivado</string>
+    <string name="settings_reviewer_enabled">Modo Pro de revisor activado</string>
+    <plurals name="settings_reviewer_steps_enable">
+        <item quantity="one">Falta %1$d paso para activar el modo Pro de revisor</item>
+        <item quantity="many">Faltan %1$d pasos para activar el modo Pro de revisor</item>
+        <item quantity="other">Faltan %1$d pasos para activar el modo Pro de revisor</item>
+    </plurals>
+    <plurals name="settings_reviewer_steps_disable">
+        <item quantity="one">Falta %1$d paso para desactivar el modo Pro de revisor</item>
+        <item quantity="many">Faltan %1$d pasos para desactivar el modo Pro de revisor</item>
+        <item quantity="other">Faltan %1$d pasos para desactivar el modo Pro de revisor</item>
+    </plurals>
+    <string name="settings_banner_patron_active">LeanTorrent Patron activo</string>
+    <string name="settings_banner_pro_active">LeanTorrent Pro activo</string>
+    <string name="settings_banner_upgrade_pro">Mejorar a LeanTorrent Pro</string>
+    <string name="settings_banner_patron_desc">Todos los extras Pro y Patron desbloqueados (temas HUD, iconos personalizados, límites de velocidad).</string>
+    <string name="settings_banner_pro_desc">Pro activo. Mejora a Backer/Patron para temas HUD, iconos personalizados y límites de velocidad.</string>
+    <string name="settings_banner_free_desc">Desbloquea tema AMOLED #000000 puro, protección solo Wi-Fi, pausa por batería y extras Patron.</string>
+    <string name="settings_banner_view_patron_tiers">Ver niveles Backer / Patron</string>
+    <string name="settings_banner_choose_tier">Elegir nivel de apoyo</string>
+    <string name="settings_section_pro_controls">Controles LeanTorrent Pro</string>
+    <string name="settings_amoled_title">Negro AMOLED (#000000)</string>
+    <string name="settings_amoled_subtitle">Superficies negras puras para pantallas OLED</string>
+    <string name="settings_wifi_only_title">Solo Wi-Fi</string>
+    <string name="settings_wifi_only_subtitle">Pausar automáticamente en redes móviles o medidas</string>
+    <string name="settings_battery_guard_percent">Pausar por debajo del %1$d%% de batería</string>
+    <string name="settings_battery_guard_title">Protección de batería</string>
+    <string name="settings_section_debug_tier">Vista previa de nivel (Debug)</string>
+    <string name="settings_section_patron_customization">Personalización Patron</string>
+    <string name="settings_hud_accent_theme">Tema de acento HUD</string>
+    <string name="settings_launcher_icon">Icono de la app</string>
+    <string name="settings_section_privacy_network">Privacidad y red</string>
+    <string name="settings_vpn_connected">Conectada</string>
+    <string name="settings_vpn_paused_none">En pausa — No se detectó VPN</string>
+    <string name="settings_vpn_none">No se detectó VPN</string>
+    <string name="settings_vpn_only_title">Protección solo VPN</string>
+    <string name="settings_vpn_only_subtitle">Pausar transferencias automáticamente sin túnel VPN activo. Estado: %1$s</string>
+    <string name="settings_vpn_badge">VPN: %1$s</string>
+    <string name="settings_outgoing_iface_label">Interfaz de salida (outgoing_interfaces, ej. tun0)</string>
+    <string name="settings_outgoing_iface_placeholder">Dejar en blanco para todas las interfaces</string>
+    <string name="settings_outgoing_iface_hint">Enlazar a tun0 bloquea todo el tráfico BitTorrent si tu VPN se desconecta.</string>
+    <string name="settings_blocklist_enable_title">Activar lista de bloqueo IP</string>
+    <string name="settings_blocklist_enable_subtitle">Filtrar pares con listas .p2p, .gz o CIDR .txt. Cero peticiones salientes salvo que la descargues.</string>
+    <string name="settings_blocklist_url_label">URL de lista de bloqueo</string>
+    <string name="settings_blocklist_fetching">Descargando…</string>
+    <string name="settings_blocklist_fetch_apply">Descargar y aplicar</string>
+    <string name="settings_blocklist_reset_default">Restablecer</string>
+    <string name="settings_blocklist_import_local">Importar archivo local</string>
+    <string name="settings_blocklist_auto_update_title">Actualización semanal</string>
+    <string name="settings_blocklist_auto_update_subtitle">Desactivada por defecto. Actualiza desde la URL cada 7 días si está activa.</string>
+    <string name="settings_blocklist_status_importing">Descargando / analizando lista localmente…</string>
+    <string name="settings_blocklist_status_active">%1$s%2$s rangos activos%3$s</string>
+    <string name="settings_blocklist_status_updated"> · Actualizada %1$s</string>
+    <string name="settings_blocklist_status_disabled">%1$s%2$s rangos cargados (desactivada)</string>
+    <string name="settings_blocklist_status_none">Ninguna lista cargada</string>
+    <string name="settings_section_storage">Almacenamiento aislado</string>
+    <string name="settings_storage_pick_saf">Elegir carpeta SAF</string>
+    <string name="settings_storage_change_saf">Cambiar SAF</string>
+    <string name="settings_action_reset">Restablecer</string>
+    <string name="settings_storage_saf_export">Exportación SAF: %1$s</string>
+    <string name="settings_section_bandwidth">Ancho de banda y protocolo</string>
+    <string name="settings_global_speed_limits">Límites globales (0 = Sin límite)</string>
+    <string name="settings_download_kbps">Descarga KB/s</string>
+    <string name="settings_upload_kbps">Subida KB/s</string>
+    <string name="settings_protocol_encryption">Cifrado de protocolo</string>
+    <string name="settings_peer_discovery">Descubrimiento de pares</string>
+    <string name="settings_dht_title">DHT (Tabla hash distribuida)</string>
+    <string name="settings_dht_subtitle">Descubrir pares sin depender solo de trackers</string>
+    <string name="settings_pex_title">PeX (Intercambio de pares)</string>
+    <string name="settings_pex_subtitle">Compartir listas de pares directamente con pares conectados</string>
+    <string name="settings_lsd_title">LSD (Descubrimiento local)</string>
+    <string name="settings_lsd_subtitle">Buscar pares en la misma red Wi-Fi local</string>
+    <string name="settings_section_about_protocol">Privacidad y protocolo</string>
+    <string name="settings_privacy_policy_offline">Política de privacidad (Sin conexión)</string>
+    <string name="settings_badge_zero_telemetry">CERO TELEMETRÍA</string>
+    <string name="privacy_policy_title">Política de privacidad</string>
+    <string name="privacy_policy_zero_data_title">Cero recopilación de datos</string>
+    <string name="privacy_policy_zero_data_body">LeanTorrent no recopila datos de usuario, identificadores de dispositivo, analíticas ni informes de fallos.</string>
+    <string name="privacy_policy_no_tracking_title">Sin rastreadores ni SDKs de anuncios</string>
+    <string name="privacy_policy_no_tracking_body">Esta app no incluye analíticas, crashlytics, redes publicitarias ni buscadores de torrents integrados.</string>
+    <string name="privacy_policy_on_device_title">Actividad estrictamente local</string>
+    <string name="privacy_policy_on_device_body">Todos los metadatos, archivos de reanudación, preferencias y conexiones P2P permanecen en tu dispositivo. Las compras opcionales de LeanTorrent Pro se gestionan directamente con Google Play Billing y verificación local.</string>
+
+    <!-- Enum Labels -->
+    <string name="file_filter_all">Todos</string>
+    <string name="file_filter_torrents">Archivos .torrent</string>
+    <string name="file_filter_completed">Completados</string>
+    <string name="encryption_mode_prefer">Preferido</string>
+    <string name="encryption_mode_force">Forzado</string>
+    <string name="encryption_mode_disable">Desactivado</string>
+    <string name="accent_theme_emerald_cyan">Esmeralda / Cian</string>
+    <string name="accent_theme_phosphor_amber">Ámbar fósforo</string>
+    <string name="accent_theme_crimson_hud">HUD carmesí</string>
+    <string name="accent_theme_ultraviolet">Ultravioleta</string>
+    <string name="accent_theme_stealth_mono">Mono sigilo</string>
+    <string name="launcher_icon_default">Predeterminado</string>
+    <string name="launcher_icon_stealth_mono">Mono sigilo</string>
+    <string name="launcher_icon_crimson_terminal">Terminal carmesí</string>
+    <string name="launcher_icon_gold_patron">Patron dorado</string>
+    <string name="piece_size_auto">Auto</string>
+</resources>

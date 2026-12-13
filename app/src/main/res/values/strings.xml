@@ -1,3 +1,331 @@
 <resources>
-    <string name="app_name">LeanTorrent</string>
+    <!-- App Identity (Non-translatable) -->
+    <string name="app_name" translatable="false">LeanTorrent</string>
+    <string name="badge_patron" translatable="false">PATRON</string>
+    <string name="badge_pro" translatable="false">PRO</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open">Open</string>
+    <string name="action_add">Add</string>
+    <string name="action_clear">Clear</string>
+    <string name="rate_limit_placeholder_unlimited">0 (Unlimited)</string>
+    <string name="toast_folder_permission_failed">Unable to persist folder permission</string>
+    <string name="clipboard_label_magnet_uri">Magnet URI</string>
+    <string name="toast_magnet_copied">Magnet link copied</string>
+    <string name="toast_video_not_ready">Video file not ready yet</string>
+    <string name="toast_video_open_failed">Unable to open video file</string>
+    <string name="toast_no_video_player">No video player found</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_transfers_name">Active Torrents</string>
+    <string name="notification_channel_transfers_desc">Shows active download and upload speeds</string>
+    <string name="notification_status_idle">Idle — no active torrents</string>
+    <plurals name="notification_status_paused_queued">
+        <item quantity="one">Paused (%1$d queued)</item>
+        <item quantity="other">Paused (%1$d queued)</item>
+    </plurals>
+    <string name="notification_status_active">%1$d active • ↓ %2$s • ↑ %3$s</string>
+
+    <!-- Billing -->
+    <string name="cd_patron_tier_active">Patron tier active</string>
+    <string name="cd_pro_tier_active">Pro tier active</string>
+    <string name="cd_tier_owned">Active</string>
+    <string name="billing_dialog_title">Support LeanTorrent</string>
+    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_desc">On-Device File Manager &amp; Scanner, AMOLED #000000, Wi-Fi Only &amp; Battery guards</string>
+    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_desc">All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons &amp; per-torrent speed limits</string>
+    <string name="billing_tier_supporter">Supporter</string>
+    <string name="billing_tier_standard_pro">Standard Pro</string>
+    <string name="billing_tier_backer">Backer</string>
+    <string name="billing_tier_patron">Patron</string>
+    <string name="billing_unlocks_patron">Unlocks Pro + Patron extras</string>
+    <string name="billing_unlocks_pro">Unlocks LeanTorrent Pro</string>
+
+    <!-- Create Torrent -->
+    <string name="create_torrent_title">Create .torrent</string>
+    <string name="create_torrent_pick_file">Pick File</string>
+    <string name="create_torrent_pick_folder">Pick Folder</string>
+    <string name="create_torrent_selected_folder">Folder: %1$s</string>
+    <string name="create_torrent_selected_file">File: %1$s</string>
+    <string name="create_torrent_trackers_label">Tracker URLs (optional, one per line)</string>
+    <string name="create_torrent_trackers_placeholder" translatable="false">udp://tracker.opentrackr.org:1337/announce</string>
+    <string name="create_torrent_comment_label">Comment (optional)</string>
+    <string name="create_torrent_piece_size">Piece Size</string>
+    <string name="create_torrent_private_title">Private Torrent</string>
+    <string name="create_torrent_private_subtitle">Disable DHT/PEX for private trackers</string>
+    <string name="create_torrent_error_failed">Failed to create .torrent</string>
+    <string name="create_torrent_hashing">Hashing &amp; Building…</string>
+    <string name="create_torrent_build_action">Build .torrent</string>
+    <string name="create_torrent_created_title">Created %1$s</string>
+    <string name="create_torrent_payload_size">Payload: %1$s</string>
+    <string name="create_torrent_error_prepare_seed">Failed to prepare payload for seeding</string>
+    <string name="create_torrent_start_seeding">Start Seeding</string>
+    <string name="create_torrent_share_chooser">Share %1$s</string>
+
+    <!-- Torrent Details -->
+    <string name="details_tab_overview">Overview</string>
+    <string name="details_tab_files">Files (%1$d)</string>
+    <string name="details_tab_trackers">Trackers (%1$d)</string>
+    <string name="details_delete_dialog_title">Delete Torrent &amp; Files?</string>
+    <string name="details_delete_dialog_message">This removes \"%1$s\" and permanently deletes its downloaded files from storage.</string>
+    <string name="details_action_delete_files">Delete Files</string>
+    <string name="details_stat_seeds">Seeds</string>
+    <string name="details_stat_peers">Peers</string>
+    <string name="details_stat_ratio">Ratio</string>
+    <string name="details_stat_down_up">Down / Up</string>
+    <string name="details_save_path">Save Path</string>
+    <string name="details_action_stop_seeding">Stop Seeding</string>
+    <string name="details_action_stream_mode">Stream Mode</string>
+    <string name="details_action_force_recheck">Force Recheck</string>
+    <string name="details_action_copy_magnet">Copy Magnet</string>
+    <string name="details_speed_limit_kbps">%1$d KB/s</string>
+    <string name="details_speed_limit_unlimited">Unlimited</string>
+    <string name="details_speed_limits_title">Speed Limits</string>
+    <string name="details_speed_limits_patron_title">Speed Limits (Patron)</string>
+    <string name="details_speed_limits_subtitle">DL: %1$s · UL: %2$s</string>
+    <string name="details_action_remove_keep">Remove (Keep)</string>
+    <string name="details_files_waiting_metadata">Waiting for torrent metadata…</string>
+    <string name="details_action_reannounce">Re-announce</string>
+    <string name="details_trackers_empty">No trackers configured (using DHT / PEX / LSD).</string>
+    <string name="details_tracker_tier_status">Tier %1$d · %2$s</string>
+    <string name="details_rate_limits_dialog_title">Per-Torrent Speed Limits</string>
+    <string name="details_rate_limits_dialog_hint">Set 0 or leave blank for Unlimited.</string>
+    <string name="details_rate_limits_max_download">Max Download (KB/s)</string>
+    <string name="details_rate_limits_max_upload">Max Upload (KB/s)</string>
+    <string name="action_apply">Apply</string>
+
+    <!-- Torrent List -->
+    <string name="cd_create_torrent">Create .torrent</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_add_torrent">Add torrent</string>
+    <string name="tab_transfers">Transfers</string>
+    <string name="tab_files">Files</string>
+    <string name="snackbar_imported_torrent">Imported %1$s</string>
+    <string name="vpn_status_active">VPN: Active</string>
+    <string name="vpn_status_down">VPN: Down</string>
+    <string name="vpn_status_interface">VPN: %1$s</string>
+    <string name="vpn_status_interface_down">VPN: %1$s (Down)</string>
+    <string name="vpn_status_unbound">Unbound</string>
+    <string name="cd_resume_all">Resume all</string>
+    <string name="cd_pause_all">Pause all</string>
+    <string name="empty_state_title">Ready for Transfers</string>
+    <string name="empty_state_subtitle">Zero telemetry, scoped storage, and optional VPN interface binding. Add a magnet link or .torrent file to begin.</string>
+    <string name="action_paste_magnet">Paste Magnet Link</string>
+    <string name="action_open_torrent_file">Open .torrent File</string>
+    <string name="clipboard_magnet_detected">Magnet link detected</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="torrent_state_downloading">DOWNLOADING</string>
+    <string name="torrent_state_seeding">SEEDING</string>
+    <string name="torrent_state_checking">CHECKING</string>
+    <string name="torrent_state_metadata">METADATA</string>
+    <string name="torrent_state_paused">PAUSED</string>
+    <string name="torrent_state_error">ERROR</string>
+    <string name="torrent_state_queued">QUEUED</string>
+    <string name="badge_stream">STREAM</string>
+    <string name="cd_open_play_video">Open / Play video</string>
+    <string name="cd_toggle_stream_mode">Toggle stream mode</string>
+    <string name="cd_torrent_details">Torrent details</string>
+    <plurals name="torrent_peers_count">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="torrent_card_telemetry">↓ %1$s · ↑ %2$s · %3$s · ETA %4$s</string>
+    <string name="add_torrent_dialog_title">Add Torrent</string>
+    <string name="add_torrent_magnet_label">Magnet URI</string>
+    <string name="add_torrent_magnet_placeholder" translatable="false">magnet:?xt=urn:btih:…</string>
+    <string name="add_torrent_choose_file">Choose .torrent File</string>
+    <string name="add_torrent_confirm_magnet">Add Magnet</string>
+
+    <!-- File Manager -->
+    <string name="cd_rescan_files">Rescan files</string>
+    <plurals name="file_manager_imported_torrents">
+        <item quantity="one">%1$d imported .torrent</item>
+        <item quantity="other">%1$d imported .torrents</item>
+    </plurals>
+    <string name="file_manager_action_cleanup">Clean Up</string>
+    <string name="file_manager_selected_count">%1$d selected</string>
+    <string name="cd_move_selected">Move selected</string>
+    <string name="cd_delete_selected">Delete selected</string>
+    <string name="cd_clear_selection">Clear selection</string>
+    <string name="file_manager_empty_title">No matching files found</string>
+    <string name="file_manager_empty_subtitle">Pull down to rescan app storage and SAF folder.</string>
+    <string name="file_manager_no_app_to_open">No app installed to open %1$s</string>
+    <string name="file_manager_unable_to_open">Unable to open %1$s</string>
+    <string name="file_manager_share_chooser">Share %1$s</string>
+    <string name="file_manager_unable_to_share">Unable to share %1$s</string>
+    <string name="file_manager_renamed_to">Renamed to %1$s</string>
+    <string name="file_manager_rename_failed">Rename failed</string>
+    <plurals name="file_manager_moved_files">
+        <item quantity="one">Moved %1$d file to %2$s</item>
+        <item quantity="other">Moved %1$d files to %2$s</item>
+    </plurals>
+    <plurals name="file_manager_moved_files_skipped">
+        <item quantity="one">Moved %1$d file to %2$s (%3$d active skipped)</item>
+        <item quantity="other">Moved %1$d files to %2$s (%3$d active skipped)</item>
+    </plurals>
+    <string name="file_manager_move_failed">Move failed</string>
+    <plurals name="file_manager_delete_title">
+        <item quantity="one">Delete %1$d file?</item>
+        <item quantity="other">Delete %1$d files?</item>
+    </plurals>
+    <string name="file_manager_delete_single_message">Delete \"%1$s\" permanently?</string>
+    <string name="file_manager_delete_multi_message">Delete %1$d selected files permanently? This cannot be undone.</string>
+    <plurals name="file_manager_deleted_files">
+        <item quantity="one">Deleted %1$d file</item>
+        <item quantity="other">Deleted %1$d files</item>
+    </plurals>
+    <plurals name="file_manager_deleted_files_skipped">
+        <item quantity="one">Deleted %1$d file (%2$d active skipped)</item>
+        <item quantity="other">Deleted %1$d files (%2$d active skipped)</item>
+    </plurals>
+    <string name="file_manager_delete_failed">Delete failed</string>
+    <string name="file_manager_locked_badge" translatable="false">LEANTORRENT PRO</string>
+    <string name="file_manager_locked_title">On-Device File Manager &amp; Scanner</string>
+    <string name="file_manager_locked_subtitle">Scan Downloads &amp; sorted category folders, one-tap import &amp; clean up .torrent files, batch Move/Rename/Delete, Share via FileProvider, and inspect SHA-256 checksums.</string>
+    <string name="file_manager_unlock_pro">Unlock with Pro ($1.99+)</string>
+    <string name="file_manager_badge_imported">IMPORTED</string>
+    <string name="file_manager_action_import">Import</string>
+    <string name="cd_file_actions">File actions</string>
+    <string name="file_manager_action_move">Move</string>
+    <string name="file_manager_action_rename">Rename</string>
+    <string name="file_manager_action_info_sha256">File Info / SHA-256</string>
+    <string name="file_manager_rename_dialog_title">Rename File</string>
+    <string name="file_manager_rename_field_label">File name</string>
+    <plurals name="file_manager_move_dialog_title">
+        <item quantity="one">Move %1$d file to…</item>
+        <item quantity="other">Move %1$d files to…</item>
+    </plurals>
+    <string name="file_manager_info_location">Location</string>
+    <string name="file_manager_info_size">Size</string>
+    <string name="file_manager_info_mime_type">MIME Type</string>
+    <string name="file_manager_info_modified">Modified</string>
+    <string name="file_manager_computing_sha256">Computing SHA-256…</string>
+    <string name="file_manager_sha256_label" translatable="false">SHA-256</string>
+    <string name="file_manager_sha256_error">Error: %1$s</string>
+    <string name="file_manager_compute_sha256">Compute SHA-256 Checksum</string>
+
+    <!-- Settings -->
+    <string name="settings_dialog_title">Engine &amp; Privacy Settings</string>
+    <string name="settings_section_filtering">File Filtering &amp; Auto-Sort</string>
+    <string name="settings_auto_skip_junk_title">Auto-skip junk files</string>
+    <string name="settings_auto_skip_junk_subtitle">Deselect .exe, .url, and *sample* automatically</string>
+    <string name="settings_auto_sort_title">Auto-Sort Completed Downloads</string>
+    <string name="settings_auto_sort_subtitle">Sort into Video, Audio, Games, Books, or Other</string>
+    <string name="settings_version_format" translatable="false">LeanTorrent v%1$s (%2$d)</string>
+    <string name="settings_reviewer_disabled">Reviewer Pro mode disabled</string>
+    <string name="settings_reviewer_enabled">Reviewer Pro mode enabled</string>
+    <plurals name="settings_reviewer_steps_enable">
+        <item quantity="one">%1$d step away to enable reviewer Pro mode</item>
+        <item quantity="other">%1$d steps away to enable reviewer Pro mode</item>
+    </plurals>
+    <plurals name="settings_reviewer_steps_disable">
+        <item quantity="one">%1$d step away to disable reviewer Pro mode</item>
+        <item quantity="other">%1$d steps away to disable reviewer Pro mode</item>
+    </plurals>
+    <string name="settings_banner_patron_active">LeanTorrent Patron Active</string>
+    <string name="settings_banner_pro_active">LeanTorrent Pro Active</string>
+    <string name="settings_banner_upgrade_pro">Upgrade to LeanTorrent Pro</string>
+    <string name="settings_banner_patron_desc">All Pro &amp; Patron extras unlocked (HUD themes, custom icons, speed limits).</string>
+    <string name="settings_banner_pro_desc">Pro active. Upgrade to Backer/Patron for HUD themes, custom icons &amp; speed limits.</string>
+    <string name="settings_banner_free_desc">Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, Battery auto-pause &amp; Patron extras.</string>
+    <string name="settings_banner_view_patron_tiers">View Backer / Patron Tiers</string>
+    <string name="settings_banner_choose_tier">Choose Support Tier</string>
+    <string name="settings_section_pro_controls">LeanTorrent Pro Controls</string>
+    <string name="settings_amoled_title">AMOLED Black (#000000)</string>
+    <string name="settings_amoled_subtitle">Pure black surfaces for OLED displays</string>
+    <string name="settings_wifi_only_title">Wi-Fi Only</string>
+    <string name="settings_wifi_only_subtitle">Auto-pause on cellular or metered networks</string>
+    <string name="settings_battery_guard_percent">Pause below %1$d%% battery</string>
+    <string name="settings_battery_guard_title">Battery guard</string>
+    <string name="settings_section_debug_tier">Debug Tier Preview</string>
+    <string name="settings_section_patron_customization">Patron Customization</string>
+    <string name="settings_hud_accent_theme">HUD Accent Theme</string>
+    <string name="settings_launcher_icon">Launcher Icon</string>
+    <string name="settings_section_privacy_network">Privacy &amp; Network</string>
+    <string name="settings_vpn_connected">Connected</string>
+    <string name="settings_vpn_paused_none">Paused — No VPN detected</string>
+    <string name="settings_vpn_none">No VPN detected</string>
+    <string name="settings_vpn_only_title">VPN-Only Guard</string>
+    <string name="settings_vpn_only_subtitle">Pause transfers automatically when no active VPN tunnel is detected. Status: %1$s</string>
+    <string name="settings_vpn_badge">VPN: %1$s</string>
+    <string name="settings_outgoing_iface_label">Outgoing interface (outgoing_interfaces, e.g. tun0)</string>
+    <string name="settings_outgoing_iface_placeholder">Leave blank for all interfaces</string>
+    <string name="settings_outgoing_iface_hint">Binding to tun0 blocks all BitTorrent traffic when your VPN disconnects.</string>
+    <string name="settings_blocklist_enable_title">Enable IP Blocklist</string>
+    <string name="settings_blocklist_enable_subtitle">Filter peers via .p2p, .gz, or CIDR .txt lists. Zero outbound requests unless you fetch or opt in.</string>
+    <string name="settings_blocklist_url_label">Blocklist URL</string>
+    <string name="settings_blocklist_fetching">Fetching…</string>
+    <string name="settings_blocklist_fetch_apply">Fetch &amp; Apply</string>
+    <string name="settings_blocklist_reset_default">Reset Default</string>
+    <string name="settings_blocklist_import_local">Import Local File</string>
+    <string name="settings_blocklist_auto_update_title">Auto-Update Weekly</string>
+    <string name="settings_blocklist_auto_update_subtitle">Off by default. Refreshes from URL every 7 days when blocklist is enabled.</string>
+    <string name="settings_blocklist_status_importing">Downloading / parsing blocklist locally…</string>
+    <string name="settings_blocklist_status_active">%1$s%2$s ranges active%3$s</string>
+    <string name="settings_blocklist_status_updated"> · Updated %1$s</string>
+    <string name="settings_blocklist_status_disabled">%1$s%2$s ranges loaded (disabled)</string>
+    <string name="settings_blocklist_status_none">No blocklist loaded</string>
+    <string name="settings_section_storage">Scoped Storage</string>
+    <string name="settings_storage_pick_saf">Pick SAF Folder</string>
+    <string name="settings_storage_change_saf">Change SAF</string>
+    <string name="settings_action_reset">Reset</string>
+    <string name="settings_storage_saf_export">SAF Export: %1$s</string>
+    <string name="settings_section_bandwidth">Bandwidth &amp; Protocol</string>
+    <string name="settings_global_speed_limits">Global Speed Limits (0 = Unlimited)</string>
+    <string name="settings_download_kbps">Download KB/s</string>
+    <string name="settings_upload_kbps">Upload KB/s</string>
+    <string name="settings_protocol_encryption">Protocol Encryption</string>
+    <string name="settings_peer_discovery">Peer Discovery</string>
+    <string name="settings_dht_title">DHT (Distributed Hash Table)</string>
+    <string name="settings_dht_subtitle">Discover peers without relying solely on trackers</string>
+    <string name="settings_pex_title">PeX (Peer Exchange)</string>
+    <string name="settings_pex_subtitle">Share known peer lists directly with connected peers</string>
+    <string name="settings_lsd_title">LSD (Local Service Discovery)</string>
+    <string name="settings_lsd_subtitle">Find peers on the same local Wi-Fi network</string>
+    <string name="settings_section_about_protocol">Privacy &amp; Protocol</string>
+    <string name="settings_privacy_policy_offline">Privacy Policy (Offline)</string>
+    <string name="settings_badge_dht_on" translatable="false">DHT: ON</string>
+    <string name="settings_badge_dht_off" translatable="false">DHT: OFF</string>
+    <string name="settings_badge_lsd_on" translatable="false">LSD: ON</string>
+    <string name="settings_badge_lsd_off" translatable="false">LSD: OFF</string>
+    <string name="settings_badge_pex_on" translatable="false">PEX: ON</string>
+    <string name="settings_badge_pex_off" translatable="false">PEX: OFF</string>
+    <string name="settings_badge_zero_telemetry">ZERO TELEMETRY</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_zero_data_title">Zero Data Collection</string>
+    <string name="privacy_policy_zero_data_body">LeanTorrent collects zero user data, device identifiers, usage analytics, or crash reports.</string>
+    <string name="privacy_policy_no_tracking_title">No Third-Party Tracking or Ad SDKs</string>
+    <string name="privacy_policy_no_tracking_body">This app includes no analytics, crashlytics, ad networks, or built-in torrent search scrapers.</string>
+    <string name="privacy_policy_on_device_title">Strictly On-Device Activity</string>
+    <string name="privacy_policy_on_device_body">All torrent metadata, resume files, preferences, and peer-to-peer connections stay strictly on your device. Optional LeanTorrent Pro purchases are handled directly by Google Play Billing with local signature verification.</string>
+
+    <!-- Enum Labels -->
+    <string name="file_filter_all">All Files</string>
+    <string name="file_filter_torrents">.torrent Files</string>
+    <string name="file_filter_completed">Completed Downloads</string>
+    <string name="encryption_mode_prefer">Preferred</string>
+    <string name="encryption_mode_force">Forced</string>
+    <string name="encryption_mode_disable">Disabled</string>
+    <string name="accent_theme_emerald_cyan">Emerald / Cyan</string>
+    <string name="accent_theme_phosphor_amber">Phosphor Amber</string>
+    <string name="accent_theme_crimson_hud">Crimson HUD</string>
+    <string name="accent_theme_ultraviolet">Ultraviolet</string>
+    <string name="accent_theme_stealth_mono">Stealth Mono</string>
+    <string name="launcher_icon_default">Default</string>
+    <string name="launcher_icon_stealth_mono">Stealth Mono</string>
+    <string name="launcher_icon_crimson_terminal">Crimson Terminal</string>
+    <string name="launcher_icon_gold_patron">Gold Patron</string>
+    <string name="piece_size_auto">Auto</string>
 </resources>

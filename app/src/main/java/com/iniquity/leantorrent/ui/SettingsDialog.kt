@@ -65,12 +65,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iniquity.leantorrent.BuildConfig
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.billing.BillingManager
 import com.iniquity.leantorrent.billing.DebugTierOverride
 import com.iniquity.leantorrent.engine.EncryptionMode
@@ -206,7 +208,7 @@ fun SettingsDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "Engine & Privacy Settings",
+                text = stringResource(R.string.settings_dialog_title),
                 fontWeight = FontWeight.SemiBold
             )
         },
@@ -223,19 +225,19 @@ fun SettingsDialog(
                     onUpgradeToPro = onUpgradeToPro
                 )
 
-                SectionCard(title = "File Filtering & Auto-Sort") {
+                SectionCard(title = stringResource(R.string.settings_section_filtering)) {
                     SettingToggleRow(
                         icon = Icons.Default.FilterAlt,
-                        title = "Auto-skip junk files",
-                        subtitle = "Deselect .exe, .url, and *sample* automatically",
+                        title = stringResource(R.string.settings_auto_skip_junk_title),
+                        subtitle = stringResource(R.string.settings_auto_skip_junk_subtitle),
                         checked = autoFilterJunk,
                         onCheckedChange = { autoFilterJunk = it }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingToggleRow(
                         icon = Icons.Default.Category,
-                        title = "Auto-Sort Completed Downloads",
-                        subtitle = "Sort into Video, Audio, Games, Books, or Other",
+                        title = stringResource(R.string.settings_auto_sort_title),
+                        subtitle = stringResource(R.string.settings_auto_sort_subtitle),
                         checked = autoSortCompleted,
                         onCheckedChange = { autoSortCompleted = it }
                     )
@@ -310,7 +312,11 @@ fun SettingsDialog(
                 )
 
                 Text(
-                    text = "LeanTorrent v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    text = stringResource(
+                        R.string.settings_version_format,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -328,16 +334,21 @@ fun SettingsDialog(
                                 versionTapCount = 0
                                 if (reviewerPatronUnlocked) {
                                     BillingManager.clearReviewerPatronUnlock()
-                                    showToast("Reviewer Pro mode disabled")
+                                    showToast(context.getString(R.string.settings_reviewer_disabled))
                                 } else {
                                     BillingManager.unlockReviewerPatron(BillingManager.REVIEWER_PATRON_CODE)
-                                    showToast("Reviewer Pro mode enabled")
+                                    showToast(context.getString(R.string.settings_reviewer_enabled))
                                 }
                             } else {
                                 versionTapCount = nextCount
                                 if (nextCount in 4..6) {
-                                    val action = if (reviewerPatronUnlocked) "disable" else "enable"
-                                    showToast("${7 - nextCount} steps away to $action reviewer Pro mode")
+                                    val remaining = 7 - nextCount
+                                    val resId = if (reviewerPatronUnlocked) {
+                                        R.plurals.settings_reviewer_steps_disable
+                                    } else {
+                                        R.plurals.settings_reviewer_steps_enable
+                                    }
+                                    showToast(context.resources.getQuantityString(resId, remaining, remaining))
                                 }
                             }
                         }
@@ -381,12 +392,12 @@ fun SettingsDialog(
                     onDismiss()
                 }
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -431,21 +442,25 @@ private fun ProUpgradeBanner(
                     tint = if (isPro) LeanColors.TealAccent else LeanColors.AmberAccent
                 )
                 Text(
-                    text = when {
-                        isPatron -> "LeanTorrent Patron Active"
-                        isPro -> "LeanTorrent Pro Active"
-                        else -> "Upgrade to LeanTorrent Pro"
-                    },
+                    text = stringResource(
+                        when {
+                            isPatron -> R.string.settings_banner_patron_active
+                            isPro -> R.string.settings_banner_pro_active
+                            else -> R.string.settings_banner_upgrade_pro
+                        }
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
-                text = when {
-                    isPatron -> "All Pro & Patron extras unlocked (HUD themes, custom icons, speed limits)."
-                    isPro -> "Pro active. Upgrade to Backer/Patron for HUD themes, custom icons & speed limits."
-                    else -> "Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, Battery auto-pause & Patron extras."
-                },
+                text = stringResource(
+                    when {
+                        isPatron -> R.string.settings_banner_patron_desc
+                        isPro -> R.string.settings_banner_pro_desc
+                        else -> R.string.settings_banner_free_desc
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -455,7 +470,12 @@ private fun ProUpgradeBanner(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(if (isPro) "View Backer / Patron Tiers" else "Choose Support Tier")
+                    Text(
+                        stringResource(
+                            if (isPro) R.string.settings_banner_view_patron_tiers
+                            else R.string.settings_banner_choose_tier
+                        )
+                    )
                 }
             }
         }
@@ -481,15 +501,15 @@ private fun AppearanceSettingsSection(
     onIconIdChange: (String) -> Unit,
     onUpgradeToPro: () -> Unit
 ) {
-    SectionCard(title = "LeanTorrent Pro Controls") {
+    SectionCard(title = stringResource(R.string.settings_section_pro_controls)) {
         SettingToggleRow(
             icon = Icons.Default.DarkMode,
-            title = "AMOLED Black (#000000)",
-            subtitle = "Pure black surfaces for OLED displays",
+            title = stringResource(R.string.settings_amoled_title),
+            subtitle = stringResource(R.string.settings_amoled_subtitle),
             checked = amoledTheme,
             onCheckedChange = onAmoledThemeChange,
             locked = !isPro,
-            badgeLabel = if (!isPro) "PRO" else null,
+            badgeLabel = if (!isPro) stringResource(R.string.badge_pro) else null,
             onLockedClick = onUpgradeToPro
         )
 
@@ -497,12 +517,12 @@ private fun AppearanceSettingsSection(
 
         SettingToggleRow(
             icon = Icons.Default.Wifi,
-            title = "Wi-Fi Only",
-            subtitle = "Auto-pause on cellular or metered networks",
+            title = stringResource(R.string.settings_wifi_only_title),
+            subtitle = stringResource(R.string.settings_wifi_only_subtitle),
             checked = wifiOnly,
             onCheckedChange = onWifiOnlyChange,
             locked = !isPro,
-            badgeLabel = if (!isPro) "PRO" else null,
+            badgeLabel = if (!isPro) stringResource(R.string.badge_pro) else null,
             onLockedClick = onUpgradeToPro
         )
 
@@ -535,13 +555,13 @@ private fun AppearanceSettingsSection(
                     ) {
                         Text(
                             text = if (isPro && batteryThreshold > 0) {
-                                "Pause below $batteryThreshold% battery"
+                                stringResource(R.string.settings_battery_guard_percent, batteryThreshold)
                             } else {
-                                "Battery guard"
+                                stringResource(R.string.settings_battery_guard_title)
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
-                        if (!isPro) BadgePill(label = "PRO")
+                        if (!isPro) BadgePill(label = stringResource(R.string.badge_pro))
                     }
                 }
                 Switch(
@@ -566,7 +586,7 @@ private fun AppearanceSettingsSection(
     }
 
     if (BuildConfig.DEBUG) {
-        SectionCard(title = "Debug Tier Preview") {
+        SectionCard(title = stringResource(R.string.settings_section_debug_tier)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -583,11 +603,11 @@ private fun AppearanceSettingsSection(
         }
     }
 
-    SectionCard(title = "Patron Customization") {
+    SectionCard(title = stringResource(R.string.settings_section_patron_customization)) {
         SectionSubheader(
             icon = Icons.Default.Palette,
-            title = "HUD Accent Theme",
-            badgeLabel = if (!isPatron) "PATRON" else null
+            title = stringResource(R.string.settings_hud_accent_theme),
+            badgeLabel = if (!isPatron) stringResource(R.string.badge_patron) else null
         )
 
         FlowRow(
@@ -610,7 +630,7 @@ private fun AppearanceSettingsSection(
                                 .background(theme.primary)
                         )
                     },
-                    label = { Text(theme.label) }
+                    label = { Text(stringResource(theme.labelRes())) }
                 )
             }
         }
@@ -619,8 +639,8 @@ private fun AppearanceSettingsSection(
 
         SectionSubheader(
             icon = Icons.Default.AppShortcut,
-            title = "Launcher Icon",
-            badgeLabel = if (!isPatron) "PATRON" else null
+            title = stringResource(R.string.settings_launcher_icon),
+            badgeLabel = if (!isPatron) stringResource(R.string.badge_patron) else null
         )
 
         FlowRow(
@@ -635,7 +655,7 @@ private fun AppearanceSettingsSection(
                     onClick = {
                         if (allowed) onIconIdChange(option.id) else onUpgradeToPro()
                     },
-                    label = { Text(option.label) }
+                    label = { Text(stringResource(option.labelRes())) }
                 )
             }
         }
@@ -661,12 +681,14 @@ private fun NetworkGuardSettingsSection(
     onClearIpBlocklist: () -> Unit,
     onToggleIpBlocklistAutoUpdateWeekly: (Boolean) -> Unit
 ) {
-    SectionCard(title = "Privacy & Network") {
-        val vpnStatusLabel = when {
-            isVpnActive -> "Connected"
-            vpnOnly -> "Paused — No VPN detected"
-            else -> "No VPN detected"
-        }
+    SectionCard(title = stringResource(R.string.settings_section_privacy_network)) {
+        val vpnStatusLabel = stringResource(
+            when {
+                isVpnActive -> R.string.settings_vpn_connected
+                vpnOnly -> R.string.settings_vpn_paused_none
+                else -> R.string.settings_vpn_none
+            }
+        )
         val vpnStatusColor = when {
             isVpnActive -> LeanColors.EmeraldAccent
             vpnOnly -> LeanColors.CrimsonAccent
@@ -675,8 +697,8 @@ private fun NetworkGuardSettingsSection(
 
         SettingToggleRow(
             icon = Icons.Default.Security,
-            title = "VPN-Only Guard",
-            subtitle = "Pause transfers automatically when no active VPN tunnel is detected. Status: $vpnStatusLabel",
+            title = stringResource(R.string.settings_vpn_only_title),
+            subtitle = stringResource(R.string.settings_vpn_only_subtitle, vpnStatusLabel),
             checked = vpnOnly,
             onCheckedChange = onVpnOnlyChange
         )
@@ -687,7 +709,7 @@ private fun NetworkGuardSettingsSection(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BadgePill(
-                label = "VPN: $vpnStatusLabel",
+                label = stringResource(R.string.settings_vpn_badge, vpnStatusLabel),
                 color = vpnStatusColor,
                 cornerRadius = 6.dp,
                 fontWeight = FontWeight.Medium,
@@ -698,14 +720,14 @@ private fun NetworkGuardSettingsSection(
         OutlinedTextField(
             value = ifaceInput,
             onValueChange = onIfaceInputChange,
-            label = { Text("Outgoing interface (outgoing_interfaces, e.g. tun0)") },
-            placeholder = { Text("Leave blank for all interfaces") },
+            label = { Text(stringResource(R.string.settings_outgoing_iface_label)) },
+            placeholder = { Text(stringResource(R.string.settings_outgoing_iface_placeholder)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
-            text = "Binding to tun0 blocks all BitTorrent traffic when your VPN disconnects.",
+            text = stringResource(R.string.settings_outgoing_iface_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -714,8 +736,8 @@ private fun NetworkGuardSettingsSection(
 
         SettingToggleRow(
             icon = Icons.Default.Security,
-            title = "Enable IP Blocklist",
-            subtitle = "Filter peers via .p2p, .gz, or CIDR .txt lists. Zero outbound requests unless you fetch or opt in.",
+            title = stringResource(R.string.settings_blocklist_enable_title),
+            subtitle = stringResource(R.string.settings_blocklist_enable_subtitle),
             checked = settings.ipBlocklistEnabled,
             enabled = !isImportingBlocklist,
             onCheckedChange = onToggleIpBlocklist
@@ -724,7 +746,7 @@ private fun NetworkGuardSettingsSection(
         OutlinedTextField(
             value = blocklistUrlInput,
             onValueChange = onBlocklistUrlInputChange,
-            label = { Text("Blocklist URL") },
+            label = { Text(stringResource(R.string.settings_blocklist_url_label)) },
             placeholder = { Text(IpBlocklistManager.DEFAULT_BLOCKLIST_URL) },
             singleLine = true,
             enabled = !isImportingBlocklist,
@@ -747,9 +769,9 @@ private fun NetworkGuardSettingsSection(
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Fetching...")
+                    Text(stringResource(R.string.settings_blocklist_fetching))
                 } else {
-                    Text("Fetch & Apply")
+                    Text(stringResource(R.string.settings_blocklist_fetch_apply))
                 }
             }
             TextButton(
@@ -760,7 +782,7 @@ private fun NetworkGuardSettingsSection(
                 enabled = !isImportingBlocklist &&
                     blocklistUrlInput != IpBlocklistManager.DEFAULT_BLOCKLIST_URL
             ) {
-                Text("Reset Default")
+                Text(stringResource(R.string.settings_blocklist_reset_default))
             }
         }
 
@@ -777,21 +799,21 @@ private fun NetworkGuardSettingsSection(
             ) {
                 Icon(Icons.Default.FolderOpen, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Import Local File")
+                Text(stringResource(R.string.settings_blocklist_import_local))
             }
             if ((settings.ipBlocklistFileName != null || settings.ipBlocklistRuleCount > 0) &&
                 !isImportingBlocklist
             ) {
                 TextButton(onClick = onClearIpBlocklist) {
-                    Text("Clear")
+                    Text(stringResource(R.string.action_clear))
                 }
             }
         }
 
         SettingToggleRow(
             icon = Icons.Default.Security,
-            title = "Auto-Update Weekly",
-            subtitle = "Off by default. Refreshes from URL every 7 days when blocklist is enabled.",
+            title = stringResource(R.string.settings_blocklist_auto_update_title),
+            subtitle = stringResource(R.string.settings_blocklist_auto_update_subtitle),
             checked = settings.ipBlocklistAutoUpdateWeekly,
             enabled = !isImportingBlocklist,
             onCheckedChange = onToggleIpBlocklistAutoUpdateWeekly
@@ -804,17 +826,19 @@ private fun NetworkGuardSettingsSection(
             settings.ipBlocklistLastUpdated.takeIf { it > 0L }?.let(::formatTimestamp)
         }
         val blocklistStatus = when {
-            isImportingBlocklist -> "Downloading / parsing blocklist locally..."
+            isImportingBlocklist -> stringResource(R.string.settings_blocklist_status_importing)
             settings.ipBlocklistRuleCount > 0 && settings.ipBlocklistEnabled -> {
                 val namePart = settings.ipBlocklistFileName?.let { "$it · " }.orEmpty()
-                val datePart = lastUpdatedText?.let { " · Updated $it" }.orEmpty()
-                "$namePart$formattedCount ranges active$datePart"
+                val datePart = lastUpdatedText?.let {
+                    stringResource(R.string.settings_blocklist_status_updated, it)
+                }.orEmpty()
+                stringResource(R.string.settings_blocklist_status_active, namePart, formattedCount, datePart)
             }
             settings.ipBlocklistRuleCount > 0 -> {
                 val namePart = settings.ipBlocklistFileName?.let { "$it · " }.orEmpty()
-                "$namePart$formattedCount ranges loaded (disabled)"
+                stringResource(R.string.settings_blocklist_status_disabled, namePart, formattedCount)
             }
-            else -> "No blocklist loaded"
+            else -> stringResource(R.string.settings_blocklist_status_none)
         }
         Text(
             text = blocklistStatus,
@@ -834,7 +858,7 @@ private fun StorageSettingsSection(
     onPickSafFolder: () -> Unit,
     onClearSafFolder: () -> Unit
 ) {
-    SectionCard(title = "Scoped Storage") {
+    SectionCard(title = stringResource(R.string.settings_section_storage)) {
         Text(
             text = settings.defaultSavePath,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -853,18 +877,23 @@ private fun StorageSettingsSection(
             ) {
                 Icon(Icons.Default.FolderOpen, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text(if (settings.safTreeUri == null) "Pick SAF Folder" else "Change SAF")
+                Text(
+                    stringResource(
+                        if (settings.safTreeUri == null) R.string.settings_storage_pick_saf
+                        else R.string.settings_storage_change_saf
+                    )
+                )
             }
             if (settings.safTreeUri != null) {
                 TextButton(onClick = onClearSafFolder) {
-                    Text("Reset")
+                    Text(stringResource(R.string.settings_action_reset))
                 }
             }
         }
 
         if (settings.safTreeUri != null) {
             Text(
-                text = "SAF Export: ${settings.safTreeUri}",
+                text = stringResource(R.string.settings_storage_saf_export, settings.safTreeUri),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2
@@ -889,10 +918,10 @@ private fun TransferSettingsSection(
     lsdEnabled: Boolean,
     onLsdEnabledChange: (Boolean) -> Unit
 ) {
-    SectionCard(title = "Bandwidth & Protocol") {
+    SectionCard(title = stringResource(R.string.settings_section_bandwidth)) {
         SectionSubheader(
             icon = Icons.Default.Speed,
-            title = "Global Speed Limits (0 = Unlimited)"
+            title = stringResource(R.string.settings_global_speed_limits)
         )
 
         Row(
@@ -902,13 +931,13 @@ private fun TransferSettingsSection(
             RateLimitField(
                 value = globalDlInput,
                 onValueChange = onGlobalDlInputChange,
-                label = "Download KB/s",
+                label = stringResource(R.string.settings_download_kbps),
                 modifier = Modifier.weight(1f)
             )
             RateLimitField(
                 value = globalUlInput,
                 onValueChange = onGlobalUlInputChange,
-                label = "Upload KB/s",
+                label = stringResource(R.string.settings_upload_kbps),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -917,7 +946,7 @@ private fun TransferSettingsSection(
 
         SectionSubheader(
             icon = Icons.Default.Lock,
-            title = "Protocol Encryption"
+            title = stringResource(R.string.settings_protocol_encryption)
         )
 
         FlowRow(
@@ -929,7 +958,7 @@ private fun TransferSettingsSection(
                 FilterChip(
                     selected = encryptionModeId == mode.id,
                     onClick = { onEncryptionModeIdChange(mode.id) },
-                    label = { Text(mode.label) }
+                    label = { Text(stringResource(mode.labelRes())) }
                 )
             }
         }
@@ -937,30 +966,30 @@ private fun TransferSettingsSection(
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
         Text(
-            text = "Peer Discovery",
+            text = stringResource(R.string.settings_peer_discovery),
             style = MaterialTheme.typography.labelLarge
         )
 
         SettingToggleRow(
             icon = Icons.Default.Wifi,
-            title = "DHT (Distributed Hash Table)",
-            subtitle = "Discover peers without relying solely on trackers",
+            title = stringResource(R.string.settings_dht_title),
+            subtitle = stringResource(R.string.settings_dht_subtitle),
             checked = dhtEnabled,
             onCheckedChange = onDhtEnabledChange
         )
 
         SettingToggleRow(
             icon = Icons.Default.Wifi,
-            title = "PeX (Peer Exchange)",
-            subtitle = "Share known peer lists directly with connected peers",
+            title = stringResource(R.string.settings_pex_title),
+            subtitle = stringResource(R.string.settings_pex_subtitle),
             checked = pexEnabled,
             onCheckedChange = onPexEnabledChange
         )
 
         SettingToggleRow(
             icon = Icons.Default.Wifi,
-            title = "LSD (Local Service Discovery)",
-            subtitle = "Find peers on the same local Wi-Fi network",
+            title = stringResource(R.string.settings_lsd_title),
+            subtitle = stringResource(R.string.settings_lsd_subtitle),
             checked = lsdEnabled,
             onCheckedChange = onLsdEnabledChange
         )
@@ -975,7 +1004,7 @@ private fun AboutSupportSection(
     pexEnabled: Boolean,
     onOpenPrivacyPolicy: () -> Unit
 ) {
-    SectionCard(title = "Privacy & Protocol") {
+    SectionCard(title = stringResource(R.string.settings_section_about_protocol)) {
         OutlinedButton(
             onClick = onOpenPrivacyPolicy,
             modifier = Modifier.fillMaxWidth(),
@@ -983,7 +1012,7 @@ private fun AboutSupportSection(
         ) {
             Icon(Icons.Default.PrivacyTip, contentDescription = null)
             Spacer(Modifier.width(6.dp))
-            Text("Privacy Policy (Offline)")
+            Text(stringResource(R.string.settings_privacy_policy_offline))
         }
 
         FlowRow(
@@ -992,28 +1021,28 @@ private fun AboutSupportSection(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             BadgePill(
-                label = if (dhtEnabled) "DHT: ON" else "DHT: OFF",
+                label = stringResource(if (dhtEnabled) R.string.settings_badge_dht_on else R.string.settings_badge_dht_off),
                 color = if (dhtEnabled) LeanColors.TealAccent else LeanColors.AmberAccent,
                 cornerRadius = 6.dp,
                 fontWeight = FontWeight.Medium,
                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
             )
             BadgePill(
-                label = if (lsdEnabled) "LSD: ON" else "LSD: OFF",
+                label = stringResource(if (lsdEnabled) R.string.settings_badge_lsd_on else R.string.settings_badge_lsd_off),
                 color = if (lsdEnabled) LeanColors.TealAccent else LeanColors.AmberAccent,
                 cornerRadius = 6.dp,
                 fontWeight = FontWeight.Medium,
                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
             )
             BadgePill(
-                label = if (pexEnabled) "PEX: ON" else "PEX: OFF",
+                label = stringResource(if (pexEnabled) R.string.settings_badge_pex_on else R.string.settings_badge_pex_off),
                 color = if (pexEnabled) LeanColors.TealAccent else LeanColors.AmberAccent,
                 cornerRadius = 6.dp,
                 fontWeight = FontWeight.Medium,
                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
             )
             BadgePill(
-                label = "ZERO TELEMETRY",
+                label = stringResource(R.string.settings_badge_zero_telemetry),
                 color = LeanColors.TealAccent,
                 cornerRadius = 6.dp,
                 fontWeight = FontWeight.Medium,
@@ -1028,7 +1057,7 @@ private fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Privacy Policy") },
+        title = { Text(stringResource(R.string.privacy_policy_title)) },
         text = {
             Column(
                 modifier = Modifier
@@ -1037,22 +1066,22 @@ private fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LabeledValue(
-                    label = "Zero Data Collection",
-                    value = "LeanTorrent collects zero user data, device identifiers, usage analytics, or crash reports."
+                    label = stringResource(R.string.privacy_policy_zero_data_title),
+                    value = stringResource(R.string.privacy_policy_zero_data_body)
                 )
                 LabeledValue(
-                    label = "No Third-Party Tracking or Ad SDKs",
-                    value = "This app includes no analytics, crashlytics, ad networks, or built-in torrent search scrapers."
+                    label = stringResource(R.string.privacy_policy_no_tracking_title),
+                    value = stringResource(R.string.privacy_policy_no_tracking_body)
                 )
                 LabeledValue(
-                    label = "Strictly On-Device Activity",
-                    value = "All torrent metadata, resume files, preferences, and peer-to-peer connections stay strictly on your device. Optional LeanTorrent Pro purchases are handled directly by Google Play Billing with local signature verification."
+                    label = stringResource(R.string.privacy_policy_on_device_title),
+                    value = stringResource(R.string.privacy_policy_on_device_body)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

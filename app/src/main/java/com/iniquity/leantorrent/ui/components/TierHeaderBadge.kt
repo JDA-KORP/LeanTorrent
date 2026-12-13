@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.iniquity.leantorrent.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,19 +56,19 @@ import kotlinx.coroutines.withContext
 
 private enum class HeaderBadgeTier(
     val assetFileName: String,
-    val contentDescription: String,
+    @StringRes val contentDescriptionRes: Int,
     val badgeHeight: Dp,
     val coreGlowColor: Color
 ) {
     PATRON(
         assetFileName = "patron.webp",
-        contentDescription = "Patron tier active",
+        contentDescriptionRes = R.string.cd_patron_tier_active,
         badgeHeight = 38.dp,
         coreGlowColor = Color(0xFFFFD54F)
     ),
     PRO(
         assetFileName = "pro.webp",
-        contentDescription = "Pro tier active",
+        contentDescriptionRes = R.string.cd_pro_tier_active,
         badgeHeight = 34.dp,
         coreGlowColor = Color(0xFFFF4D79)
     )
@@ -225,7 +228,7 @@ private fun TierHeaderBadgeContent(
         bitmap?.let { img ->
             Image(
                 bitmap = img,
-                contentDescription = tier.contentDescription,
+                contentDescription = stringResource(tier.contentDescriptionRes),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .height(tier.badgeHeight)

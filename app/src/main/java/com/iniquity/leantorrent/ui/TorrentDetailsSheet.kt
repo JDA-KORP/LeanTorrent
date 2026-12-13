@@ -57,10 +57,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.engine.TorrentDetails
 import com.iniquity.leantorrent.engine.TorrentFileItem
 import com.iniquity.leantorrent.engine.TorrentNameResolver
@@ -118,9 +120,11 @@ fun TorrentDetailsSheet(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val tabs = remember(details.files.size, details.trackers.size) {
-                listOf("Overview", "Files (${details.files.size})", "Trackers (${details.trackers.size})")
-            }
+            val tabs = listOf(
+                stringResource(R.string.details_tab_overview),
+                stringResource(R.string.details_tab_files, details.files.size),
+                stringResource(R.string.details_tab_trackers, details.trackers.size)
+            )
             PrimaryTabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -167,9 +171,9 @@ fun TorrentDetailsSheet(
 
     if (confirmDeleteFiles) {
         ConfirmActionDialog(
-            title = "Delete Torrent & Files?",
-            message = "This removes \"${details.name}\" and permanently deletes its downloaded files from storage.",
-            confirmLabel = "Delete Files",
+            title = stringResource(R.string.details_delete_dialog_title),
+            message = stringResource(R.string.details_delete_dialog_message, details.name),
+            confirmLabel = stringResource(R.string.details_action_delete_files),
             onConfirm = {
                 confirmDeleteFiles = false
                 onRemoveDeleteFiles()
@@ -224,11 +228,11 @@ private fun OverviewTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatChip("Seeds", "${details.connectedSeeds} / ${details.swarmSeeds}")
-            StatChip("Peers", "${details.connectedPeers} / ${details.swarmPeers}")
-            StatChip("Ratio", String.format(Locale.US, "%.2f", details.shareRatio))
+            StatChip(stringResource(R.string.details_stat_seeds), "${details.connectedSeeds} / ${details.swarmSeeds}")
+            StatChip(stringResource(R.string.details_stat_peers), "${details.connectedPeers} / ${details.swarmPeers}")
+            StatChip(stringResource(R.string.details_stat_ratio), String.format(Locale.US, "%.2f", details.shareRatio))
             StatChip(
-                "Down / Up",
+                stringResource(R.string.details_stat_down_up),
                 "${formatBytes(details.totalDownloadedBytes)} / ${formatBytes(details.totalUploadedBytes)}"
             )
         }
@@ -244,7 +248,7 @@ private fun OverviewTab(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Save Path",
+                    text = stringResource(R.string.details_save_path),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -268,21 +272,21 @@ private fun OverviewTab(
                     contentDescription = null
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(if (details.isPaused) "Resume" else "Pause")
+                Text(stringResource(if (details.isPaused) R.string.action_resume else R.string.action_pause))
             }
 
             if (details.state == TorrentTransferState.SEEDING) {
                 OutlinedButton(onClick = onStopSeeding) {
                     Icon(Icons.Default.Stop, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Stop Seeding")
+                    Text(stringResource(R.string.details_action_stop_seeding))
                 }
             }
 
             FilterChip(
                 selected = details.isSequential,
                 onClick = onToggleSequential,
-                label = { Text("Stream Mode") },
+                label = { Text(stringResource(R.string.details_action_stream_mode)) },
                 leadingIcon = {
                     Icon(Icons.Default.SlowMotionVideo, contentDescription = null)
                 }
@@ -291,26 +295,36 @@ private fun OverviewTab(
             OutlinedButton(onClick = onForceRecheck) {
                 Icon(Icons.Default.Sync, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Force Recheck")
+                Text(stringResource(R.string.details_action_force_recheck))
             }
 
             details.magnetUri?.takeIf { it.isNotBlank() }?.let { magnet ->
                 OutlinedButton(onClick = { onCopyMagnet(magnet) }) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Copy Magnet")
+                    Text(stringResource(R.string.details_action_copy_magnet))
                 }
             }
         }
 
-        val dlText = if (details.downloadLimitKBps > 0) "${details.downloadLimitKBps} KB/s" else "Unlimited"
-        val ulText = if (details.uploadLimitKBps > 0) "${details.uploadLimitKBps} KB/s" else "Unlimited"
+        val dlText = if (details.downloadLimitKBps > 0) {
+            stringResource(R.string.details_speed_limit_kbps, details.downloadLimitKBps)
+        } else {
+            stringResource(R.string.details_speed_limit_unlimited)
+        }
+        val ulText = if (details.uploadLimitKBps > 0) {
+            stringResource(R.string.details_speed_limit_kbps, details.uploadLimitKBps)
+        } else {
+            stringResource(R.string.details_speed_limit_unlimited)
+        }
         SettingActionRow(
             icon = Icons.Default.Speed,
-            title = if (isPatron) "Speed Limits" else "Speed Limits (Patron)",
-            subtitle = "DL: $dlText · UL: $ulText",
+            title = stringResource(
+                if (isPatron) R.string.details_speed_limits_title else R.string.details_speed_limits_patron_title
+            ),
+            subtitle = stringResource(R.string.details_speed_limits_subtitle, dlText, ulText),
             onClick = onOpenRateLimits,
-            badgeLabel = if (!isPatron) "PATRON" else null,
+            badgeLabel = if (!isPatron) stringResource(R.string.badge_patron) else null,
             monospaceSubtitle = true
         )
 
@@ -326,7 +340,7 @@ private fun OverviewTab(
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("Remove (Keep)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.details_action_remove_keep), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onRequestDeleteFiles,
@@ -337,7 +351,7 @@ private fun OverviewTab(
             ) {
                 Icon(Icons.Default.DeleteForever, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("Delete Files", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.details_action_delete_files), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -372,7 +386,7 @@ private fun FilesTab(
 ) {
     if (files.isEmpty()) {
         Text(
-            text = "Waiting for torrent metadata...",
+            text = stringResource(R.string.details_files_waiting_metadata),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 24.dp)
@@ -450,12 +464,12 @@ private fun TrackersTab(
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(Modifier.width(6.dp))
-            Text("Re-announce")
+            Text(stringResource(R.string.details_action_reannounce))
         }
 
         if (trackers.isEmpty()) {
             Text(
-                text = "No trackers configured (using DHT / PEX / LSD).",
+                text = stringResource(R.string.details_trackers_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp)
@@ -488,7 +502,7 @@ private fun TrackersTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Tier ${tracker.tier} · ${tracker.status}",
+                                text = stringResource(R.string.details_tracker_tier_status, tracker.tier, tracker.status),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (tracker.isWorking) {
                                     LeanColors.EmeraldAccent
@@ -521,24 +535,24 @@ private fun RateLimitsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Per-Torrent Speed Limits") },
+        title = { Text(stringResource(R.string.details_rate_limits_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Set 0 or leave blank for Unlimited.",
+                    text = stringResource(R.string.details_rate_limits_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 RateLimitField(
                     value = dlInput,
                     onValueChange = { dlInput = it },
-                    label = "Max Download (KB/s)",
+                    label = stringResource(R.string.details_rate_limits_max_download),
                     modifier = Modifier.fillMaxWidth()
                 )
                 RateLimitField(
                     value = ulInput,
                     onValueChange = { ulInput = it },
-                    label = "Max Upload (KB/s)",
+                    label = stringResource(R.string.details_rate_limits_max_upload),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -549,12 +563,12 @@ private fun RateLimitsDialog(
                     onSave(parseRateLimitKBps(dlInput), parseRateLimitKBps(ulInput))
                 }
             ) {
-                Text("Apply")
+                Text(stringResource(R.string.action_apply))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

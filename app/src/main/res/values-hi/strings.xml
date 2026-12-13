@@ -1,0 +1,315 @@
+<resources>
+    <!-- Common -->
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_close">बंद करें</string>
+    <string name="action_save">सहेजें</string>
+    <string name="action_delete">हटाएँ</string>
+    <string name="action_remove">निकालें</string>
+    <string name="action_pause">रोकें</string>
+    <string name="action_resume">फिर से शुरू करें</string>
+    <string name="action_stop">बंद करें</string>
+    <string name="action_copy">कॉपी करें</string>
+    <string name="action_share">साझा करें</string>
+    <string name="action_retry">पुनः प्रयास करें</string>
+    <string name="action_open">खोलें</string>
+    <string name="action_add">जोड़ें</string>
+    <string name="action_clear">साफ़ करें</string>
+    <string name="rate_limit_placeholder_unlimited">0 (असीमित)</string>
+    <string name="toast_folder_permission_failed">फ़ोल्डर अनुमति सहेजी नहीं जा सकी</string>
+    <string name="clipboard_label_magnet_uri">Magnet URI</string>
+    <string name="toast_magnet_copied">Magnet लिंक कॉपी किया गया</string>
+    <string name="toast_video_not_ready">वीडियो फ़ाइल अभी तैयार नहीं है</string>
+    <string name="toast_video_open_failed">वीडियो फ़ाइल खोली नहीं जा सकी</string>
+    <string name="toast_no_video_player">कोई वीडियो प्लेयर नहीं मिला</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_transfers_name">सक्रिय टॉरेंट</string>
+    <string name="notification_channel_transfers_desc">सक्रिय डाउनलोड और अपलोड गति दिखाता है</string>
+    <string name="notification_status_idle">निष्क्रिय — कोई सक्रिय टॉरेंट नहीं</string>
+    <plurals name="notification_status_paused_queued">
+        <item quantity="one">रुका हुआ (%1$d कतार में)</item>
+        <item quantity="other">रुका हुआ (%1$d कतार में)</item>
+    </plurals>
+    <string name="notification_status_active">%1$d सक्रिय • ↓ %2$s • ↑ %3$s</string>
+
+    <!-- Billing -->
+    <string name="cd_patron_tier_active">Patron स्तर सक्रिय</string>
+    <string name="cd_pro_tier_active">Pro स्तर सक्रिय</string>
+    <string name="cd_tier_owned">सक्रिय</string>
+    <string name="billing_dialog_title">LeanTorrent का समर्थन करें</string>
+    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_desc">ऑन-डिवाइस फ़ाइल प्रबंधक और स्कैनर, AMOLED #000000, केवल Wi-Fi और बैटरी सुरक्षा</string>
+    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_desc">सभी Pro सुविधाएँ + .torrent फ़ाइल बनाएँ, PATRON बैज, 4 HUD थीम, 4 आइकन और प्रति-टॉरेंट गति सीमा</string>
+    <string name="billing_tier_supporter">समर्थक</string>
+    <string name="billing_tier_standard_pro">स्टैंडर्ड Pro</string>
+    <string name="billing_tier_backer">Backer</string>
+    <string name="billing_tier_patron">Patron</string>
+    <string name="billing_unlocks_patron">Pro + Patron अतिरिक्त सुविधाएँ अनलॉक करें</string>
+    <string name="billing_unlocks_pro">LeanTorrent Pro अनलॉक करें</string>
+
+    <!-- Create Torrent -->
+    <string name="create_torrent_title">.torrent बनाएँ</string>
+    <string name="create_torrent_pick_file">फ़ाइल चुनें</string>
+    <string name="create_torrent_pick_folder">फ़ोल्डर चुनें</string>
+    <string name="create_torrent_selected_folder">फ़ोल्डर: %1$s</string>
+    <string name="create_torrent_selected_file">फ़ाइल: %1$s</string>
+    <string name="create_torrent_trackers_label">ट्रैकर URL (वैकल्पिक, प्रति पंक्ति एक)</string>
+    <string name="create_torrent_comment_label">टिप्पणी (वैकल्पिक)</string>
+    <string name="create_torrent_piece_size">पीस आकार</string>
+    <string name="create_torrent_private_title">निजी टॉरेंट</string>
+    <string name="create_torrent_private_subtitle">निजी ट्रैकर्स के लिए DHT/PeX बंद करें</string>
+    <string name="create_torrent_error_failed">.torrent बनाने में विफल</string>
+    <string name="create_torrent_hashing">हैश गणना और निर्माण…</string>
+    <string name="create_torrent_build_action">.torrent बनाएँ</string>
+    <string name="create_torrent_created_title">%1$s बनाया गया</string>
+    <string name="create_torrent_payload_size">डेटा आकार: %1$s</string>
+    <string name="create_torrent_error_prepare_seed">सीडिंग के लिए डेटा तैयार करने में विफल</string>
+    <string name="create_torrent_start_seeding">सीडिंग शुरू करें</string>
+    <string name="create_torrent_share_chooser">%1$s साझा करें</string>
+
+    <!-- Torrent Details -->
+    <string name="details_tab_overview">सारांश</string>
+    <string name="details_tab_files">फ़ाइलें (%1$d)</string>
+    <string name="details_tab_trackers">ट्रैकर (%1$d)</string>
+    <string name="details_delete_dialog_title">टॉरेंट और फ़ाइलें हटाएँ?</string>
+    <string name="details_delete_dialog_message">यह \"%1$s\" को हटाता है और इसकी डाउनलोड की गई फ़ाइलों को संग्रहण से स्थायी रूप से मिटा देता है।</string>
+    <string name="details_action_delete_files">फ़ाइलें हटाएँ</string>
+    <string name="details_stat_seeds">सीड्स</string>
+    <string name="details_stat_peers">पीयर्स</string>
+    <string name="details_stat_ratio">अनुपात</string>
+    <string name="details_stat_down_up">डाउनलोड / अपलोड</string>
+    <string name="details_save_path">सहेजने का पथ</string>
+    <string name="details_action_stop_seeding">सीडिंग रोकें</string>
+    <string name="details_action_stream_mode">स्ट्रीम मोड</string>
+    <string name="details_action_force_recheck">पुनः जाँच करें</string>
+    <string name="details_action_copy_magnet">Magnet कॉपी करें</string>
+    <string name="details_speed_limit_kbps">%1$d KB/s</string>
+    <string name="details_speed_limit_unlimited">असीमित</string>
+    <string name="details_speed_limits_title">गति सीमाएँ</string>
+    <string name="details_speed_limits_patron_title">गति सीमाएँ (Patron)</string>
+    <string name="details_speed_limits_subtitle">DL: %1$s · UL: %2$s</string>
+    <string name="details_action_remove_keep">निकालें (फ़ाइलें रखें)</string>
+    <string name="details_files_waiting_metadata">टॉरेंट मेटाडेटा की प्रतीक्षा है…</string>
+    <string name="details_action_reannounce">पुनः घोषणा करें</string>
+    <string name="details_trackers_empty">कोई ट्रैकर कॉन्फ़िगर नहीं है (DHT / PeX / LSD का उपयोग हो रहा है)।</string>
+    <string name="details_tracker_tier_status">टियर %1$d · %2$s</string>
+    <string name="details_rate_limits_dialog_title">प्रति-टॉरेंट गति सीमा</string>
+    <string name="details_rate_limits_dialog_hint">असीमित के लिए 0 दर्ज करें या खाली छोड़ें।</string>
+    <string name="details_rate_limits_max_download">अधिकतम डाउनलोड (KB/s)</string>
+    <string name="details_rate_limits_max_upload">अधिकतम अपलोड (KB/s)</string>
+    <string name="action_apply">लागू करें</string>
+
+    <!-- Torrent List -->
+    <string name="cd_create_torrent">.torrent बनाएँ</string>
+    <string name="cd_settings">सेटिंग्स</string>
+    <string name="cd_add_torrent">टॉरेंट जोड़ें</string>
+    <string name="tab_transfers">ट्रांसफ़र</string>
+    <string name="tab_files">फ़ाइलें</string>
+    <string name="snackbar_imported_torrent">%1$s आयात किया गया</string>
+    <string name="vpn_status_active">VPN: सक्रिय</string>
+    <string name="vpn_status_down">VPN: बंद</string>
+    <string name="vpn_status_interface">VPN: %1$s</string>
+    <string name="vpn_status_interface_down">VPN: %1$s (बंद)</string>
+    <string name="vpn_status_unbound">असंबद्ध</string>
+    <string name="cd_resume_all">सभी फिर से शुरू करें</string>
+    <string name="cd_pause_all">सभी रोकें</string>
+    <string name="empty_state_title">ट्रांसफ़र के लिए तैयार</string>
+    <string name="empty_state_subtitle">शून्य टेलीमेट्री, स्कोप्ड स्टोरेज और वैकल्पिक VPN इंटरफ़ेस बाइंडिंग। शुरू करने के लिए Magnet लिंक या .torrent फ़ाइल जोड़ें।</string>
+    <string name="action_paste_magnet">Magnet लिंक पेस्ट करें</string>
+    <string name="action_open_torrent_file">.torrent फ़ाइल खोलें</string>
+    <string name="clipboard_magnet_detected">Magnet लिंक मिला</string>
+    <string name="action_dismiss">खारिज करें</string>
+    <string name="torrent_state_downloading">डाउनलोड हो रहा है</string>
+    <string name="torrent_state_seeding">सीडिंग</string>
+    <string name="torrent_state_checking">जाँच हो रही है</string>
+    <string name="torrent_state_metadata">मेटाडेटा</string>
+    <string name="torrent_state_paused">रुका हुआ</string>
+    <string name="torrent_state_error">त्रुटि</string>
+    <string name="torrent_state_queued">कतार में</string>
+    <string name="badge_stream">STREAM</string>
+    <string name="cd_open_play_video">वीडियो खोलें / चलाएँ</string>
+    <string name="cd_toggle_stream_mode">स्ट्रीम मोड टॉगल करें</string>
+    <string name="cd_torrent_details">टॉरेंट विवरण</string>
+    <plurals name="torrent_peers_count">
+        <item quantity="one">%1$d पीयर</item>
+        <item quantity="other">%1$d पीयर</item>
+    </plurals>
+    <string name="torrent_card_telemetry">↓ %1$s · ↑ %2$s · %3$s · ETA %4$s</string>
+    <string name="add_torrent_dialog_title">टॉरेंट जोड़ें</string>
+    <string name="add_torrent_magnet_label">Magnet URI</string>
+    <string name="add_torrent_choose_file">.torrent फ़ाइल चुनें</string>
+    <string name="add_torrent_confirm_magnet">Magnet जोड़ें</string>
+
+    <!-- File Manager -->
+    <string name="cd_rescan_files">फ़ाइलें फिर से स्कैन करें</string>
+    <plurals name="file_manager_imported_torrents">
+        <item quantity="one">%1$d आयातित .torrent</item>
+        <item quantity="other">%1$d आयातित .torrent</item>
+    </plurals>
+    <string name="file_manager_action_cleanup">साफ़ करें</string>
+    <string name="file_manager_selected_count">%1$d चयनित</string>
+    <string name="cd_move_selected">चयनित स्थानांतरित करें</string>
+    <string name="cd_delete_selected">चयनित हटाएँ</string>
+    <string name="cd_clear_selection">चयन साफ़ करें</string>
+    <string name="file_manager_empty_title">कोई मेल खाती फ़ाइल नहीं मिली</string>
+    <string name="file_manager_empty_subtitle">ऐप स्टोरेज और SAF फ़ोल्डर को फिर से स्कैन करने के लिए नीचे खींचें।</string>
+    <string name="file_manager_no_app_to_open">%1$s खोलने के लिए कोई ऐप इंस्टॉल नहीं है</string>
+    <string name="file_manager_unable_to_open">%1$s खोलने में असमर्थ</string>
+    <string name="file_manager_share_chooser">%1$s साझा करें</string>
+    <string name="file_manager_unable_to_share">%1$s साझा करने में असमर्थ</string>
+    <string name="file_manager_renamed_to">नाम बदलकर %1$s किया गया</string>
+    <string name="file_manager_rename_failed">नाम बदलने में विफल</string>
+    <plurals name="file_manager_moved_files">
+        <item quantity="one">%1$d फ़ाइल %2$s में स्थानांतरित की गई</item>
+        <item quantity="other">%1$d फ़ाइलें %2$s में स्थानांतरित की गईं</item>
+    </plurals>
+    <plurals name="file_manager_moved_files_skipped">
+        <item quantity="one">%1$d फ़ाइल %2$s में स्थानांतरित (%3$d सक्रिय छोड़ी गईं)</item>
+        <item quantity="other">%1$d फ़ाइलें %2$s में स्थानांतरित (%3$d सक्रिय छोड़ी गईं)</item>
+    </plurals>
+    <string name="file_manager_move_failed">स्थानांतरण विफल</string>
+    <plurals name="file_manager_delete_title">
+        <item quantity="one">%1$d फ़ाइल हटाएँ?</item>
+        <item quantity="other">%1$d फ़ाइलें हटाएँ?</item>
+    </plurals>
+    <string name="file_manager_delete_single_message">\"%1$s\" को स्थायी रूप से हटाएँ?</string>
+    <string name="file_manager_delete_multi_message">%1$d चयनित फ़ाइलों को स्थायी रूप से हटाएँ? इसे पूर्ववत नहीं किया जा सकता।</string>
+    <plurals name="file_manager_deleted_files">
+        <item quantity="one">%1$d फ़ाइल हटाई गई</item>
+        <item quantity="other">%1$d फ़ाइलें हटाई गईं</item>
+    </plurals>
+    <plurals name="file_manager_deleted_files_skipped">
+        <item quantity="one">%1$d फ़ाइल हटाई गई (%2$d सक्रिय छोड़ी गईं)</item>
+        <item quantity="other">%1$d फ़ाइलें हटाई गईं (%2$d सक्रिय छोड़ी गईं)</item>
+    </plurals>
+    <string name="file_manager_delete_failed">हटाने में विफल</string>
+    <string name="file_manager_locked_title">ऑन-डिवाइस फ़ाइल प्रबंधक और स्कैनर</string>
+    <string name="file_manager_locked_subtitle">डाउनलोड और श्रेणी फ़ोल्डर स्कैन करें, एक-टैप में .torrent फ़ाइलें आयात व साफ़ करें, बैच में स्थानांतरित/नाम बदलें/हटाएँ, FileProvider से साझा करें और SHA-256 चेकसम जाँचें।</string>
+    <string name="file_manager_unlock_pro">Pro के साथ अनलॉक करें ($1.99+)</string>
+    <string name="file_manager_badge_imported">आयातित</string>
+    <string name="file_manager_action_import">आयात करें</string>
+    <string name="cd_file_actions">फ़ाइल क्रियाएँ</string>
+    <string name="file_manager_action_move">स्थानांतरित करें</string>
+    <string name="file_manager_action_rename">नाम बदलें</string>
+    <string name="file_manager_action_info_sha256">फ़ाइल जानकारी / SHA-256</string>
+    <string name="file_manager_rename_dialog_title">फ़ाइल का नाम बदलें</string>
+    <string name="file_manager_rename_field_label">फ़ाइल का नाम</string>
+    <plurals name="file_manager_move_dialog_title">
+        <item quantity="one">%1$d फ़ाइल यहाँ ले जाएँ…</item>
+        <item quantity="other">%1$d फ़ाइलें यहाँ ले जाएँ…</item>
+    </plurals>
+    <string name="file_manager_info_location">स्थान</string>
+    <string name="file_manager_info_size">आकार</string>
+    <string name="file_manager_info_mime_type">MIME प्रकार</string>
+    <string name="file_manager_info_modified">संशोधित</string>
+    <string name="file_manager_computing_sha256">SHA-256 की गणना हो रही है…</string>
+    <string name="file_manager_sha256_error">त्रुटि: %1$s</string>
+    <string name="file_manager_compute_sha256">SHA-256 चेकसम की गणना करें</string>
+
+    <!-- Settings -->
+    <string name="settings_dialog_title">इंजन और गोपनीयता सेटिंग्स</string>
+    <string name="settings_section_filtering">फ़ाइल फ़िल्टरिंग और ऑटो-सॉर्ट</string>
+    <string name="settings_auto_skip_junk_title">जंक फ़ाइलें स्वतः छोड़ें</string>
+    <string name="settings_auto_skip_junk_subtitle">.exe, .url और *sample* को स्वतः अचयनित करें</string>
+    <string name="settings_auto_sort_title">पूर्ण डाउनलोड स्वतः क्रमबद्ध करें</string>
+    <string name="settings_auto_sort_subtitle">वीडियो, ऑडियो, गेम्स, किताबें या अन्य में क्रमबद्ध करें</string>
+    <string name="settings_reviewer_disabled">समीक्षक Pro मोड अक्षम किया गया</string>
+    <string name="settings_reviewer_enabled">समीक्षक Pro मोड सक्षम किया गया</string>
+    <plurals name="settings_reviewer_steps_enable">
+        <item quantity="one">समीक्षक Pro मोड सक्षम करने के लिए %1$d चरण शेष</item>
+        <item quantity="other">समीक्षक Pro मोड सक्षम करने के लिए %1$d चरण शेष</item>
+    </plurals>
+    <plurals name="settings_reviewer_steps_disable">
+        <item quantity="one">समीक्षक Pro मोड अक्षम करने के लिए %1$d चरण शेष</item>
+        <item quantity="other">समीक्षक Pro मोड अक्षम करने के लिए %1$d चरण शेष</item>
+    </plurals>
+    <string name="settings_banner_patron_active">LeanTorrent Patron सक्रिय</string>
+    <string name="settings_banner_pro_active">LeanTorrent Pro सक्रिय</string>
+    <string name="settings_banner_upgrade_pro">LeanTorrent Pro में अपग्रेड करें</string>
+    <string name="settings_banner_patron_desc">सभी Pro और Patron सुविधाएँ अनलॉक हैं (HUD थीम, कस्टम आइकन, गति सीमा)।</string>
+    <string name="settings_banner_pro_desc">Pro सक्रिय। HUD थीम, कस्टम आइकन और गति सीमा के लिए Backer/Patron में अपग्रेड करें।</string>
+    <string name="settings_banner_free_desc">शुद्ध #000000 AMOLED थीम, केवल Wi-Fi सुरक्षा, बैटरी ऑटो-पॉज़ और Patron सुविधाएँ अनलॉक करें।</string>
+    <string name="settings_banner_view_patron_tiers">Backer / Patron स्तर देखें</string>
+    <string name="settings_banner_choose_tier">समर्थन स्तर चुनें</string>
+    <string name="settings_section_pro_controls">LeanTorrent Pro नियंत्रण</string>
+    <string name="settings_amoled_title">AMOLED काला (#000000)</string>
+    <string name="settings_amoled_subtitle">OLED स्क्रीन के लिए शुद्ध काली सतह</string>
+    <string name="settings_wifi_only_title">केवल Wi-Fi</string>
+    <string name="settings_wifi_only_subtitle">सेलुलर या मीटर्ड नेटवर्क पर स्वतः रोकें</string>
+    <string name="settings_battery_guard_percent">%1$d%% बैटरी से कम होने पर रोकें</string>
+    <string name="settings_battery_guard_title">बैटरी सुरक्षा</string>
+    <string name="settings_section_debug_tier">डीबग स्तर पूर्वावलोकन</string>
+    <string name="settings_section_patron_customization">Patron अनुकूलन</string>
+    <string name="settings_hud_accent_theme">HUD एक्सेंट थीम</string>
+    <string name="settings_launcher_icon">लॉन्चर आइकन</string>
+    <string name="settings_section_privacy_network">गोपनीयता और नेटवर्क</string>
+    <string name="settings_vpn_connected">जुड़ा हुआ</string>
+    <string name="settings_vpn_paused_none">रुका हुआ — कोई VPN नहीं मिला</string>
+    <string name="settings_vpn_none">कोई VPN नहीं मिला</string>
+    <string name="settings_vpn_only_title">केवल-VPN सुरक्षा</string>
+    <string name="settings_vpn_only_subtitle">सक्रिय VPN टनल न होने पर ट्रांसफ़र स्वतः रोकें। स्थिति: %1$s</string>
+    <string name="settings_vpn_badge">VPN: %1$s</string>
+    <string name="settings_outgoing_iface_label">आउटगोइंग इंटरफ़ेस (outgoing_interfaces, जैसे tun0)</string>
+    <string name="settings_outgoing_iface_placeholder">सभी इंटरफ़ेस के लिए खाली छोड़ें</string>
+    <string name="settings_outgoing_iface_hint">tun0 से बाइंड करने पर VPN डिस्कनेक्ट होते ही सारा BitTorrent ट्रैफ़िक रुक जाता है।</string>
+    <string name="settings_blocklist_enable_title">IP ब्लॉकलिस्ट सक्षम करें</string>
+    <string name="settings_blocklist_enable_subtitle">.p2p, .gz या CIDR .txt सूचियों से पीयर फ़िल्टर करें। जब तक आप न चुनें, कोई बाहरी अनुरोध नहीं।</string>
+    <string name="settings_blocklist_url_label">ब्लॉकलिस्ट URL</string>
+    <string name="settings_blocklist_fetching">प्राप्त किया जा रहा है…</string>
+    <string name="settings_blocklist_fetch_apply">लाएँ और लागू करें</string>
+    <string name="settings_blocklist_reset_default">डिफ़ॉल्ट रीसेट करें</string>
+    <string name="settings_blocklist_import_local">स्थानीय फ़ाइल आयात करें</string>
+    <string name="settings_blocklist_auto_update_title">साप्ताहिक स्वतः अपडेट</string>
+    <string name="settings_blocklist_auto_update_subtitle">डिफ़ॉल्ट रूप से बंद। सक्रिय होने पर हर 7 दिन में URL से ताज़ा करता है।</string>
+    <string name="settings_blocklist_status_importing">स्थानीय रूप से सूची डाउनलोड / पार्स हो रही है…</string>
+    <string name="settings_blocklist_status_active">%1$s%2$s रेंज सक्रिय%3$s</string>
+    <string name="settings_blocklist_status_updated"> · अपडेट %1$s</string>
+    <string name="settings_blocklist_status_disabled">%1$s%2$s रेंज लोड (अक्षम)</string>
+    <string name="settings_blocklist_status_none">कोई ब्लॉकलिस्ट लोड नहीं है</string>
+    <string name="settings_section_storage">स्कोप्ड स्टोरेज</string>
+    <string name="settings_storage_pick_saf">SAF फ़ोल्डर चुनें</string>
+    <string name="settings_storage_change_saf">SAF बदलें</string>
+    <string name="settings_action_reset">रीसेट</string>
+    <string name="settings_storage_saf_export">SAF निर्यात: %1$s</string>
+    <string name="settings_section_bandwidth">बैंडविड्थ और प्रोटोकॉल</string>
+    <string name="settings_global_speed_limits">वैश्विक गति सीमा (0 = असीमित)</string>
+    <string name="settings_download_kbps">डाउनलोड KB/s</string>
+    <string name="settings_upload_kbps">अपलोड KB/s</string>
+    <string name="settings_protocol_encryption">प्रोटोकॉल एन्क्रिप्शन</string>
+    <string name="settings_peer_discovery">पीयर खोज</string>
+    <string name="settings_dht_title">DHT (डिस्ट्रिब्यूटेड हैश टेबल)</string>
+    <string name="settings_dht_subtitle">केवल ट्रैकर्स पर निर्भर हुए बिना पीयर खोजें</string>
+    <string name="settings_pex_title">PeX (पीयर एक्सचेंज)</string>
+    <string name="settings_pex_subtitle">जुड़े हुए पीयर्स के साथ सीधे पीयर सूचियाँ साझा करें</string>
+    <string name="settings_lsd_title">LSD (लोकल सर्विस डिस्कवरी)</string>
+    <string name="settings_lsd_subtitle">उसी स्थानीय Wi-Fi नेटवर्क पर पीयर खोजें</string>
+    <string name="settings_section_about_protocol">गोपनीयता और प्रोटोकॉल</string>
+    <string name="settings_privacy_policy_offline">गोपनीयता नीति (ऑफ़लाइन)</string>
+    <string name="settings_badge_zero_telemetry">शून्य टेलीमेट्री</string>
+    <string name="privacy_policy_title">गोपनीयता नीति</string>
+    <string name="privacy_policy_zero_data_title">शून्य डेटा संग्रह</string>
+    <string name="privacy_policy_zero_data_body">LeanTorrent कोई उपयोगकर्ता डेटा, डिवाइस पहचानकर्ता, उपयोग विश्लेषण या क्रैश रिपोर्ट एकत्र नहीं करता।</string>
+    <string name="privacy_policy_no_tracking_title">कोई तृतीय-पक्ष ट्रैकिंग या विज्ञापन SDK नहीं</string>
+    <string name="privacy_policy_no_tracking_body">इस ऐप में कोई एनालिटिक्स, क्रैशलाइटिक्स, विज्ञापन नेटवर्क या अंतर्निहित टॉरेंट सर्च स्क्रैपर नहीं है।</string>
+    <string name="privacy_policy_on_device_title">पूरी तरह ऑन-डिवाइस गतिविधि</string>
+    <string name="privacy_policy_on_device_body">सभी टॉरेंट मेटाडेटा, रिज्यूम फ़ाइलें, प्राथमिकताएँ और P2P कनेक्शन आपके डिवाइस पर ही रहते हैं। वैकल्पिक LeanTorrent Pro खरीदारी सीधे Google Play Billing द्वारा स्थानीय सत्यापन के साथ की जाती है।</string>
+
+    <!-- Enum Labels -->
+    <string name="file_filter_all">सभी फ़ाइलें</string>
+    <string name="file_filter_torrents">.torrent फ़ाइलें</string>
+    <string name="file_filter_completed">पूर्ण डाउनलोड</string>
+    <string name="encryption_mode_prefer">पसंदीदा</string>
+    <string name="encryption_mode_force">अनिवार्य</string>
+    <string name="encryption_mode_disable">अक्षम</string>
+    <string name="accent_theme_emerald_cyan">एमराल्ड / सियान</string>
+    <string name="accent_theme_phosphor_amber">फ़ॉस्फ़र एम्बर</string>
+    <string name="accent_theme_crimson_hud">क्रिमसन HUD</string>
+    <string name="accent_theme_ultraviolet">अल्ट्रावायलेट</string>
+    <string name="accent_theme_stealth_mono">स्टेल्थ मोनो</string>
+    <string name="launcher_icon_default">डिफ़ॉल्ट</string>
+    <string name="launcher_icon_stealth_mono">स्टेल्थ मोनो</string>
+    <string name="launcher_icon_crimson_terminal">क्रिमसन टर्मिनल</string>
+    <string name="launcher_icon_gold_patron">गोल्ड Patron</string>
+    <string name="piece_size_auto">ऑटो</string>
+</resources>

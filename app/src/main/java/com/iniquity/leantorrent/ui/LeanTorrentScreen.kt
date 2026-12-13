@@ -66,10 +66,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.billing.DebugTierOverride
 import com.iniquity.leantorrent.billing.ProTier
 import com.iniquity.leantorrent.engine.EngineSettings
@@ -170,14 +174,14 @@ fun LeanTorrentScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PostAdd,
-                            contentDescription = "Create .torrent",
+                            contentDescription = stringResource(R.string.cd_create_torrent),
                             tint = if (isPatron) MaterialTheme.colorScheme.primary else LeanColors.AmberAccent
                         )
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(R.string.cd_settings),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -190,7 +194,7 @@ fun LeanTorrentScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add torrent")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_add_torrent))
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -215,6 +219,7 @@ fun LeanTorrentScreen(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
+            val context = LocalContext.current
             PrimaryTabRow(
                 selectedTabIndex = selectedMainTab,
                 containerColor = MaterialTheme.colorScheme.background
@@ -222,7 +227,13 @@ fun LeanTorrentScreen(
                 Tab(
                     selected = selectedMainTab == 0,
                     onClick = { selectedMainTab = 0 },
-                    text = { Text("Transfers") }
+                    text = {
+                        Text(
+                            text = stringResource(R.string.tab_transfers),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 )
                 Tab(
                     selected = selectedMainTab == 1,
@@ -232,9 +243,13 @@ fun LeanTorrentScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Files")
+                            Text(
+                                text = stringResource(R.string.tab_files),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             if (!isPro) {
-                                BadgePill(label = "PRO")
+                                BadgePill(label = stringResource(R.string.badge_pro))
                             }
                         }
                     }
@@ -255,7 +270,9 @@ fun LeanTorrentScreen(
                         if (uri != null) {
                             onImportTorrentUri(uri)
                             sheetScope.launch {
-                                snackbarHostState.showSnackbar("Imported ${item.name}")
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.snackbar_imported_torrent, item.name)
+                                )
                             }
                         }
                     },
@@ -490,11 +507,11 @@ private fun GlobalTelemetryStrip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val vpnLabel = when {
-                    vpnOnly && isVpnActive -> "VPN: Active"
-                    vpnOnly && !isVpnActive -> "VPN: Down"
-                    outgoingInterfaces.isNotBlank() && isVpnActive -> "VPN: $outgoingInterfaces"
-                    outgoingInterfaces.isNotBlank() -> "VPN: $outgoingInterfaces (Down)"
-                    else -> "Unbound"
+                    vpnOnly && isVpnActive -> stringResource(R.string.vpn_status_active)
+                    vpnOnly && !isVpnActive -> stringResource(R.string.vpn_status_down)
+                    outgoingInterfaces.isNotBlank() && isVpnActive -> stringResource(R.string.vpn_status_interface, outgoingInterfaces)
+                    outgoingInterfaces.isNotBlank() -> stringResource(R.string.vpn_status_interface_down, outgoingInterfaces)
+                    else -> stringResource(R.string.vpn_status_unbound)
                 }
                 val vpnColor = when {
                     (vpnOnly || outgoingInterfaces.isNotBlank()) && isVpnActive -> LeanColors.EmeraldAccent
@@ -524,7 +541,8 @@ private fun GlobalTelemetryStrip(
                                 fontWeight = FontWeight.Medium
                             ),
                             color = vpnColor,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -535,7 +553,7 @@ private fun GlobalTelemetryStrip(
                 ) {
                     Icon(
                         imageVector = if (isAllPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                        contentDescription = if (isAllPaused) "Resume all" else "Pause all",
+                        contentDescription = stringResource(if (isAllPaused) R.string.cd_resume_all else R.string.cd_pause_all),
                         tint = if (isAllPaused) LeanColors.EmeraldAccent else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -570,12 +588,12 @@ private fun BrandedEmptyState(
             ) {
                 LeanTorrentEmblem(size = 56.dp)
                 Text(
-                    text = "Ready for Transfers",
+                    text = stringResource(R.string.empty_state_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Zero telemetry, scoped storage, and optional VPN interface binding. Add a magnet link or .torrent file to begin.",
+                    text = stringResource(R.string.empty_state_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -587,7 +605,7 @@ private fun BrandedEmptyState(
                 ) {
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Paste Magnet Link")
+                    Text(stringResource(R.string.action_paste_magnet))
                 }
                 OutlinedButton(
                     onClick = onPickTorrentFile,
@@ -597,7 +615,7 @@ private fun BrandedEmptyState(
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Open .torrent File")
+                    Text(stringResource(R.string.action_open_torrent_file))
                 }
             }
         }
@@ -632,7 +650,7 @@ private fun ClipboardMagnetBanner(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Magnet link detected",
+                    text = stringResource(R.string.clipboard_magnet_detected),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -645,10 +663,10 @@ private fun ClipboardMagnetBanner(
                 )
             }
             TextButton(onClick = onDismiss) {
-                Text("Dismiss")
+                Text(stringResource(R.string.action_dismiss))
             }
             TextButton(onClick = onAdd) {
-                Text("Add")
+                Text(stringResource(R.string.action_add))
             }
         }
     }
@@ -663,13 +681,13 @@ private fun TorrentCard(
     onOpenVideo: (String) -> Unit
 ) {
     val (stateLabel, stateColor) = when (item.state) {
-        TorrentTransferState.DOWNLOADING -> "DOWNLOADING" to LeanColors.EmeraldAccent
-        TorrentTransferState.SEEDING -> "SEEDING" to LeanColors.TealAccent
-        TorrentTransferState.CHECKING -> "CHECKING" to LeanColors.AmberAccent
-        TorrentTransferState.METADATA -> "METADATA" to LeanColors.CyanAccent
-        TorrentTransferState.PAUSED -> "PAUSED" to LeanColors.SlateMuted
-        TorrentTransferState.ERROR -> "ERROR" to LeanColors.CrimsonAccent
-        TorrentTransferState.QUEUED -> "QUEUED" to LeanColors.SlateMuted
+        TorrentTransferState.DOWNLOADING -> stringResource(R.string.torrent_state_downloading) to LeanColors.EmeraldAccent
+        TorrentTransferState.SEEDING -> stringResource(R.string.torrent_state_seeding) to LeanColors.TealAccent
+        TorrentTransferState.CHECKING -> stringResource(R.string.torrent_state_checking) to LeanColors.AmberAccent
+        TorrentTransferState.METADATA -> stringResource(R.string.torrent_state_metadata) to LeanColors.CyanAccent
+        TorrentTransferState.PAUSED -> stringResource(R.string.torrent_state_paused) to LeanColors.SlateMuted
+        TorrentTransferState.ERROR -> stringResource(R.string.torrent_state_error) to LeanColors.CrimsonAccent
+        TorrentTransferState.QUEUED -> stringResource(R.string.torrent_state_queued) to LeanColors.SlateMuted
     }
 
     Surface(
@@ -696,7 +714,7 @@ private fun TorrentCard(
                 ) {
                     StatusPill(label = stateLabel, color = stateColor)
                     if (item.isSequential) {
-                        StatusPill(label = "STREAM", color = LeanColors.CyanAccent)
+                        StatusPill(label = stringResource(R.string.badge_stream), color = LeanColors.CyanAccent)
                     }
                 }
                 Text(
@@ -721,7 +739,7 @@ private fun TorrentCard(
                 IconButton(onClick = onTogglePause) {
                     Icon(
                         imageVector = if (item.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                        contentDescription = if (item.isPaused) "Resume" else "Pause",
+                        contentDescription = stringResource(if (item.isPaused) R.string.action_resume else R.string.action_pause),
                         tint = if (item.isPaused) LeanColors.EmeraldAccent else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -729,21 +747,21 @@ private fun TorrentCard(
                     IconButton(onClick = { onOpenVideo(videoPath) }) {
                         Icon(
                             imageVector = Icons.Default.PlayCircle,
-                            contentDescription = "Open / Play video",
+                            contentDescription = stringResource(R.string.cd_open_play_video),
                             tint = LeanColors.CyanAccent
                         )
                     }
                 } ?: IconButton(onClick = onToggleSequential) {
                     Icon(
                         imageVector = Icons.Default.SlowMotionVideo,
-                        contentDescription = "Toggle stream mode",
+                        contentDescription = stringResource(R.string.cd_toggle_stream_mode),
                         tint = if (item.isSequential) LeanColors.CyanAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onOpenDetails) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Torrent details",
+                        contentDescription = stringResource(R.string.cd_torrent_details),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -760,8 +778,15 @@ private fun TorrentCard(
             } else {
                 "--"
             }
+            val peersText = pluralStringResource(R.plurals.torrent_peers_count, item.numPeers, item.numPeers)
             Text(
-                text = "↓ ${formatSpeed(item.downloadRateBytes)} · ↑ ${formatSpeed(item.uploadRateBytes)} · ${item.numPeers} peers · ETA $eta",
+                text = stringResource(
+                    R.string.torrent_card_telemetry,
+                    formatSpeed(item.downloadRateBytes),
+                    formatSpeed(item.uploadRateBytes),
+                    peersText,
+                    eta
+                ),
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -811,7 +836,7 @@ private fun AddTorrentDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Add Torrent") },
+        title = { Text(stringResource(R.string.add_torrent_dialog_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -820,8 +845,8 @@ private fun AddTorrentDialog(
                 OutlinedTextField(
                     value = magnetText,
                     onValueChange = { magnetText = it },
-                    label = { Text("Magnet URI") },
-                    placeholder = { Text("magnet:?xt=urn:btih:...") },
+                    label = { Text(stringResource(R.string.add_torrent_magnet_label)) },
+                    placeholder = { Text(stringResource(R.string.add_torrent_magnet_placeholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -832,7 +857,7 @@ private fun AddTorrentDialog(
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Choose .torrent File")
+                    Text(stringResource(R.string.add_torrent_choose_file))
                 }
             }
         },
@@ -841,12 +866,12 @@ private fun AddTorrentDialog(
                 onClick = { onAddMagnet(magnetText) },
                 enabled = magnetText.trim().startsWith("magnet:?", ignoreCase = true)
             ) {
-                Text("Add Magnet")
+                Text(stringResource(R.string.add_torrent_confirm_magnet))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

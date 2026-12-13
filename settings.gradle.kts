@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("../lean-core/build-logic")
     repositories {
         google {
             content {
@@ -11,13 +12,20 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
     }
+    versionCatalogs {
+        create("libs") {
+            from(files("../lean-core/gradle/libs.versions.toml"))
+        }
+    }
 }
 
 rootProject.name = "LeanTorrent"
+includeBuild("../lean-core")
 include(":app")

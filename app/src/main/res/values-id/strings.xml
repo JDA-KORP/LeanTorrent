@@ -1,0 +1,304 @@
+<resources>
+    <!-- Common -->
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_remove">Singkirkan</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_resume">Lanjutkan</string>
+    <string name="action_stop">Hentikan</string>
+    <string name="action_copy">Salin</string>
+    <string name="action_share">Bagikan</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_open">Buka</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_clear">Bersihkan</string>
+    <string name="rate_limit_placeholder_unlimited">0 (Tak terbatas)</string>
+    <string name="toast_folder_permission_failed">Gagal menyimpan izin folder</string>
+    <string name="clipboard_label_magnet_uri">URI Magnet</string>
+    <string name="toast_magnet_copied">Tautan Magnet disalin</string>
+    <string name="toast_video_not_ready">File video belum siap</string>
+    <string name="toast_video_open_failed">Gagal membuka file video</string>
+    <string name="toast_no_video_player">Pemutar video tidak ditemukan</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_transfers_name">Torrent aktif</string>
+    <string name="notification_channel_transfers_desc">Menampilkan kecepatan unduh dan unggah aktif</string>
+    <string name="notification_status_idle">Siaga — tidak ada torrent aktif</string>
+    <plurals name="notification_status_paused_queued">
+        <item quantity="other">Dijeda (%1$d antrean)</item>
+    </plurals>
+    <string name="notification_status_active">%1$d aktif • ↓ %2$s • ↑ %3$s</string>
+
+    <!-- Billing -->
+    <string name="cd_patron_tier_active">Paket Patron aktif</string>
+    <string name="cd_pro_tier_active">Paket Pro aktif</string>
+    <string name="cd_tier_owned">Aktif</string>
+    <string name="billing_dialog_title">Dukung LeanTorrent</string>
+    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_desc">Manajer &amp; pemindai file lokal, AMOLED #000000, Khusus Wi-Fi &amp; penjaga baterai</string>
+    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_desc">Semua fitur Pro + Buat file .torrent, lencana PATRON, 4 tema aksen HUD, 4 ikon aplikasi &amp; batas kecepatan per torrent</string>
+    <string name="billing_tier_supporter">Pendukung</string>
+    <string name="billing_tier_standard_pro">Pro Standar</string>
+    <string name="billing_tier_backer">Backer</string>
+    <string name="billing_tier_patron">Patron</string>
+    <string name="billing_unlocks_patron">Membuka Pro + ekstra Patron</string>
+    <string name="billing_unlocks_pro">Membuka LeanTorrent Pro</string>
+
+    <!-- Create Torrent -->
+    <string name="create_torrent_title">Buat .torrent</string>
+    <string name="create_torrent_pick_file">Pilih File</string>
+    <string name="create_torrent_pick_folder">Pilih Folder</string>
+    <string name="create_torrent_selected_folder">Folder: %1$s</string>
+    <string name="create_torrent_selected_file">File: %1$s</string>
+    <string name="create_torrent_trackers_label">URL Tracker (opsional, satu per baris)</string>
+    <string name="create_torrent_comment_label">Komentar (opsional)</string>
+    <string name="create_torrent_piece_size">Ukuran Bagian</string>
+    <string name="create_torrent_private_title">Torrent Pribadi</string>
+    <string name="create_torrent_private_subtitle">Nonaktifkan DHT/PeX untuk tracker pribadi</string>
+    <string name="create_torrent_error_failed">Gagal membuat .torrent</string>
+    <string name="create_torrent_hashing">Menghitung hash &amp; membangun…</string>
+    <string name="create_torrent_build_action">Buat .torrent</string>
+    <string name="create_torrent_created_title">Berhasil dibuat %1$s</string>
+    <string name="create_torrent_payload_size">Ukuran data: %1$s</string>
+    <string name="create_torrent_error_prepare_seed">Gagal menyiapkan data untuk seeding</string>
+    <string name="create_torrent_start_seeding">Mulai Seeding</string>
+    <string name="create_torrent_share_chooser">Bagikan %1$s</string>
+
+    <!-- Torrent Details -->
+    <string name="details_tab_overview">Ringkasan</string>
+    <string name="details_tab_files">File (%1$d)</string>
+    <string name="details_tab_trackers">Tracker (%1$d)</string>
+    <string name="details_delete_dialog_title">Hapus Torrent &amp; File?</string>
+    <string name="details_delete_dialog_message">Ini akan menghapus \"%1$s\" dan menghapus permanen file unduhannya dari penyimpanan.</string>
+    <string name="details_action_delete_files">Hapus File</string>
+    <string name="details_stat_seeds">Seed</string>
+    <string name="details_stat_peers">Peer</string>
+    <string name="details_stat_ratio">Rasio</string>
+    <string name="details_stat_down_up">Unduh / Unggah</string>
+    <string name="details_save_path">Lokasi Simpan</string>
+    <string name="details_action_stop_seeding">Hentikan Seeding</string>
+    <string name="details_action_stream_mode">Mode Stream</string>
+    <string name="details_action_force_recheck">Periksa Ulang</string>
+    <string name="details_action_copy_magnet">Salin Magnet</string>
+    <string name="details_speed_limit_kbps">%1$d KB/s</string>
+    <string name="details_speed_limit_unlimited">Tak terbatas</string>
+    <string name="details_speed_limits_title">Batas Kecepatan</string>
+    <string name="details_speed_limits_patron_title">Batas Kecepatan (Patron)</string>
+    <string name="details_speed_limits_subtitle">DL: %1$s · UL: %2$s</string>
+    <string name="details_action_remove_keep">Hapus (Simpan File)</string>
+    <string name="details_files_waiting_metadata">Menunggu metadata torrent…</string>
+    <string name="details_action_reannounce">Umumkan Ulang</string>
+    <string name="details_trackers_empty">Tidak ada tracker (menggunakan DHT / PeX / LSD).</string>
+    <string name="details_tracker_tier_status">Tingkat %1$d · %2$s</string>
+    <string name="details_rate_limits_dialog_title">Batas Kecepatan per Torrent</string>
+    <string name="details_rate_limits_dialog_hint">Isi 0 atau kosongkan untuk tak terbatas.</string>
+    <string name="details_rate_limits_max_download">Unduh Maks. (KB/s)</string>
+    <string name="details_rate_limits_max_upload">Unggah Maks. (KB/s)</string>
+    <string name="action_apply">Terapkan</string>
+
+    <!-- Torrent List -->
+    <string name="cd_create_torrent">Buat .torrent</string>
+    <string name="cd_settings">Pengaturan</string>
+    <string name="cd_add_torrent">Tambah torrent</string>
+    <string name="tab_transfers">Transfer</string>
+    <string name="tab_files">File</string>
+    <string name="snackbar_imported_torrent">Diimpor %1$s</string>
+    <string name="vpn_status_active">VPN: Aktif</string>
+    <string name="vpn_status_down">VPN: Putus</string>
+    <string name="vpn_status_interface">VPN: %1$s</string>
+    <string name="vpn_status_interface_down">VPN: %1$s (Putus)</string>
+    <string name="vpn_status_unbound">Tidak terikat</string>
+    <string name="cd_resume_all">Lanjutkan semua</string>
+    <string name="cd_pause_all">Jeda semua</string>
+    <string name="empty_state_title">Siap untuk Transfer</string>
+    <string name="empty_state_subtitle">Nol telemetri, penyimpanan terisolasi, dan pengikatan antarmuka VPN opsional. Tambahkan tautan Magnet atau file .torrent untuk memulai.</string>
+    <string name="action_paste_magnet">Tempel Tautan Magnet</string>
+    <string name="action_open_torrent_file">Buka File .torrent</string>
+    <string name="clipboard_magnet_detected">Tautan Magnet terdeteksi</string>
+    <string name="action_dismiss">Tutup</string>
+    <string name="torrent_state_downloading">MENGUNDUH</string>
+    <string name="torrent_state_seeding">SEEDING</string>
+    <string name="torrent_state_checking">MEMERIKSA</string>
+    <string name="torrent_state_metadata">METADATA</string>
+    <string name="torrent_state_paused">DIJEDA</string>
+    <string name="torrent_state_error">GALAT</string>
+    <string name="torrent_state_queued">ANTREAN</string>
+    <string name="badge_stream">STREAM</string>
+    <string name="cd_open_play_video">Buka / putar video</string>
+    <string name="cd_toggle_stream_mode">Alihkan mode stream</string>
+    <string name="cd_torrent_details">Detail torrent</string>
+    <plurals name="torrent_peers_count">
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="torrent_card_telemetry">↓ %1$s · ↑ %2$s · %3$s · ETA %4$s</string>
+    <string name="add_torrent_dialog_title">Tambah Torrent</string>
+    <string name="add_torrent_magnet_label">URI Magnet</string>
+    <string name="add_torrent_choose_file">Pilih File .torrent</string>
+    <string name="add_torrent_confirm_magnet">Tambah Magnet</string>
+
+    <!-- File Manager -->
+    <string name="cd_rescan_files">Pindai ulang file</string>
+    <plurals name="file_manager_imported_torrents">
+        <item quantity="other">%1$d .torrent diimpor</item>
+    </plurals>
+    <string name="file_manager_action_cleanup">Bersihkan</string>
+    <string name="file_manager_selected_count">%1$d dipilih</string>
+    <string name="cd_move_selected">Pindahkan yang dipilih</string>
+    <string name="cd_delete_selected">Hapus yang dipilih</string>
+    <string name="cd_clear_selection">Bersihkan pilihan</string>
+    <string name="file_manager_empty_title">Tidak ada file yang cocok</string>
+    <string name="file_manager_empty_subtitle">Tarik ke bawah untuk memindai ulang penyimpanan aplikasi dan folder SAF.</string>
+    <string name="file_manager_no_app_to_open">Tidak ada aplikasi untuk membuka %1$s</string>
+    <string name="file_manager_unable_to_open">Gagal membuka %1$s</string>
+    <string name="file_manager_share_chooser">Bagikan %1$s</string>
+    <string name="file_manager_unable_to_share">Gagal membagikan %1$s</string>
+    <string name="file_manager_renamed_to">Diubah menjadi %1$s</string>
+    <string name="file_manager_rename_failed">Gagal mengganti nama</string>
+    <plurals name="file_manager_moved_files">
+        <item quantity="other">%1$d file dipindahkan ke %2$s</item>
+    </plurals>
+    <plurals name="file_manager_moved_files_skipped">
+        <item quantity="other">%1$d file dipindahkan ke %2$s (%3$d aktif dilewati)</item>
+    </plurals>
+    <string name="file_manager_move_failed">Gagal memindahkan</string>
+    <plurals name="file_manager_delete_title">
+        <item quantity="other">Hapus %1$d file?</item>
+    </plurals>
+    <string name="file_manager_delete_single_message">Hapus \"%1$s\" secara permanen?</string>
+    <string name="file_manager_delete_multi_message">Hapus %1$d file yang dipilih secara permanen? Tindakan ini tidak dapat dibatalkan.</string>
+    <plurals name="file_manager_deleted_files">
+        <item quantity="other">%1$d file dihapus</item>
+    </plurals>
+    <plurals name="file_manager_deleted_files_skipped">
+        <item quantity="other">%1$d file dihapus (%2$d aktif dilewati)</item>
+    </plurals>
+    <string name="file_manager_delete_failed">Gagal menghapus</string>
+    <string name="file_manager_locked_title">Manajer &amp; Pemindai File Lokal</string>
+    <string name="file_manager_locked_subtitle">Pindai Unduhan &amp; folder kategori, impor &amp; bersihkan file .torrent sekali ketuk, Pindah/Ubah nama/Hapus massal, Bagikan via FileProvider, dan periksa checksum SHA-256.</string>
+    <string name="file_manager_unlock_pro">Buka dengan Pro ($1.99+)</string>
+    <string name="file_manager_badge_imported">DIIMPOR</string>
+    <string name="file_manager_action_import">Impor</string>
+    <string name="cd_file_actions">Tindakan file</string>
+    <string name="file_manager_action_move">Pindah</string>
+    <string name="file_manager_action_rename">Ubah Nama</string>
+    <string name="file_manager_action_info_sha256">Info File / SHA-256</string>
+    <string name="file_manager_rename_dialog_title">Ubah Nama File</string>
+    <string name="file_manager_rename_field_label">Nama file</string>
+    <plurals name="file_manager_move_dialog_title">
+        <item quantity="other">Pindahkan %1$d file ke…</item>
+    </plurals>
+    <string name="file_manager_info_location">Lokasi</string>
+    <string name="file_manager_info_size">Ukuran</string>
+    <string name="file_manager_info_mime_type">Tipe MIME</string>
+    <string name="file_manager_info_modified">Diubah</string>
+    <string name="file_manager_computing_sha256">Menghitung SHA-256…</string>
+    <string name="file_manager_sha256_error">Galat: %1$s</string>
+    <string name="file_manager_compute_sha256">Hitung Checksum SHA-256</string>
+
+    <!-- Settings -->
+    <string name="settings_dialog_title">Pengaturan Mesin &amp; Privasi</string>
+    <string name="settings_section_filtering">Filter File &amp; Sortir Otomatis</string>
+    <string name="settings_auto_skip_junk_title">Lewati file sampah otomatis</string>
+    <string name="settings_auto_skip_junk_subtitle">Batal pilih .exe, .url, dan *sample* otomatis</string>
+    <string name="settings_auto_sort_title">Sortir Unduhan Selesai</string>
+    <string name="settings_auto_sort_subtitle">Sortir ke Video, Audio, Game, Buku, atau Lainnya</string>
+    <string name="settings_reviewer_disabled">Mode Pro peninjau dinonaktifkan</string>
+    <string name="settings_reviewer_enabled">Mode Pro peninjau diaktifkan</string>
+    <plurals name="settings_reviewer_steps_enable">
+        <item quantity="other">%1$d langkah lagi untuk mengaktifkan mode Pro peninjau</item>
+    </plurals>
+    <plurals name="settings_reviewer_steps_disable">
+        <item quantity="other">%1$d langkah lagi untuk menonaktifkan mode Pro peninjau</item>
+    </plurals>
+    <string name="settings_banner_patron_active">LeanTorrent Patron Aktif</string>
+    <string name="settings_banner_pro_active">LeanTorrent Pro Aktif</string>
+    <string name="settings_banner_upgrade_pro">Tingkatkan ke LeanTorrent Pro</string>
+    <string name="settings_banner_patron_desc">Semua ekstra Pro &amp; Patron terbuka (tema HUD, ikon kustom, batas kecepatan).</string>
+    <string name="settings_banner_pro_desc">Pro aktif. Tingkatkan ke Backer/Patron untuk tema HUD, ikon kustom &amp; batas kecepatan.</string>
+    <string name="settings_banner_free_desc">Buka tema AMOLED #000000 murni, penjaga Khusus Wi-Fi, jeda baterai &amp; ekstra Patron.</string>
+    <string name="settings_banner_view_patron_tiers">Lihat Paket Backer / Patron</string>
+    <string name="settings_banner_choose_tier">Pilih Paket Dukungan</string>
+    <string name="settings_section_pro_controls">Kontrol LeanTorrent Pro</string>
+    <string name="settings_amoled_title">Hitam AMOLED (#000000)</string>
+    <string name="settings_amoled_subtitle">Permukaan hitam murni untuk layar OLED</string>
+    <string name="settings_wifi_only_title">Khusus Wi-Fi</string>
+    <string name="settings_wifi_only_subtitle">Jeda otomatis di jaringan seluler atau terukur</string>
+    <string name="settings_battery_guard_percent">Jeda di bawah baterai %1$d%%</string>
+    <string name="settings_battery_guard_title">Penjaga baterai</string>
+    <string name="settings_section_debug_tier">Pratinjau Paket (Debug)</string>
+    <string name="settings_section_patron_customization">Kustomisasi Patron</string>
+    <string name="settings_hud_accent_theme">Tema Aksen HUD</string>
+    <string name="settings_launcher_icon">Ikon Peluncur</string>
+    <string name="settings_section_privacy_network">Privasi &amp; Jaringan</string>
+    <string name="settings_vpn_connected">Terhubung</string>
+    <string name="settings_vpn_paused_none">Dijeda — VPN tidak terdeteksi</string>
+    <string name="settings_vpn_none">VPN tidak terdeteksi</string>
+    <string name="settings_vpn_only_title">Penjaga Khusus VPN</string>
+    <string name="settings_vpn_only_subtitle">Jeda transfer otomatis saat tidak ada terowongan VPN aktif. Status: %1$s</string>
+    <string name="settings_vpn_badge">VPN: %1$s</string>
+    <string name="settings_outgoing_iface_label">Antarmuka keluar (outgoing_interfaces, mis. tun0)</string>
+    <string name="settings_outgoing_iface_placeholder">Kosongkan untuk semua antarmuka</string>
+    <string name="settings_outgoing_iface_hint">Mengikat ke tun0 memblokir semua lalu lintas BitTorrent saat VPN terputus.</string>
+    <string name="settings_blocklist_enable_title">Aktifkan Daftar Blokir IP</string>
+    <string name="settings_blocklist_enable_subtitle">Filter peer via daftar .p2p, .gz, atau CIDR .txt. Nol permintaan keluar kecuali Anda mengambilnya.</string>
+    <string name="settings_blocklist_url_label">URL Daftar Blokir</string>
+    <string name="settings_blocklist_fetching">Mengambil…</string>
+    <string name="settings_blocklist_fetch_apply">Ambil &amp; Terapkan</string>
+    <string name="settings_blocklist_reset_default">Reset Default</string>
+    <string name="settings_blocklist_import_local">Impor File Lokal</string>
+    <string name="settings_blocklist_auto_update_title">Perbarui Otomatis Mingguan</string>
+    <string name="settings_blocklist_auto_update_subtitle">Mati secara default. Menyegarkan dari URL setiap 7 hari saat aktif.</string>
+    <string name="settings_blocklist_status_importing">Mengunduh / memproses daftar secara lokal…</string>
+    <string name="settings_blocklist_status_active">%1$s%2$s rentang aktif%3$s</string>
+    <string name="settings_blocklist_status_updated"> · Diperbarui %1$s</string>
+    <string name="settings_blocklist_status_disabled">%1$s%2$s rentang dimuat (nonaktif)</string>
+    <string name="settings_blocklist_status_none">Belum ada daftar dimuat</string>
+    <string name="settings_section_storage">Penyimpanan Terisolasi</string>
+    <string name="settings_storage_pick_saf">Pilih Folder SAF</string>
+    <string name="settings_storage_change_saf">Ubah SAF</string>
+    <string name="settings_action_reset">Reset</string>
+    <string name="settings_storage_saf_export">Ekspor SAF: %1$s</string>
+    <string name="settings_section_bandwidth">Bandwidth &amp; Protokol</string>
+    <string name="settings_global_speed_limits">Batas Kecepatan Global (0 = Tak terbatas)</string>
+    <string name="settings_download_kbps">Unduh KB/s</string>
+    <string name="settings_upload_kbps">Unggah KB/s</string>
+    <string name="settings_protocol_encryption">Enkripsi Protokol</string>
+    <string name="settings_peer_discovery">Penemuan Peer</string>
+    <string name="settings_dht_title">DHT (Distributed Hash Table)</string>
+    <string name="settings_dht_subtitle">Temukan peer tanpa hanya bergantung pada tracker</string>
+    <string name="settings_pex_title">PeX (Peer Exchange)</string>
+    <string name="settings_pex_subtitle">Bagikan daftar peer langsung dengan peer yang terhubung</string>
+    <string name="settings_lsd_title">LSD (Local Service Discovery)</string>
+    <string name="settings_lsd_subtitle">Temukan peer di jaringan Wi-Fi lokal yang sama</string>
+    <string name="settings_section_about_protocol">Privasi &amp; Protokol</string>
+    <string name="settings_privacy_policy_offline">Kebijakan Privasi (Offline)</string>
+    <string name="settings_badge_zero_telemetry">NOL TELEMETRI</string>
+    <string name="privacy_policy_title">Kebijakan Privasi</string>
+    <string name="privacy_policy_zero_data_title">Nol Pengumpulan Data</string>
+    <string name="privacy_policy_zero_data_body">LeanTorrent tidak mengumpulkan data pengguna, pengenal perangkat, analitik penggunaan, atau laporan kerusakan.</string>
+    <string name="privacy_policy_no_tracking_title">Tanpa Pelacak atau SDK Iklan</string>
+    <string name="privacy_policy_no_tracking_body">Aplikasi ini tidak menyertakan analitik, crashlytics, jaringan iklan, atau pencari torrent bawaan.</string>
+    <string name="privacy_policy_on_device_title">Aktivitas Sepenuhnya di Perangkat</string>
+    <string name="privacy_policy_on_device_body">Semua metadata torrent, file resume, preferensi, dan koneksi P2P tetap berada di perangkat Anda. Pembelian opsional LeanTorrent Pro ditangani langsung oleh Google Play Billing dengan verifikasi lokal.</string>
+
+    <!-- Enum Labels -->
+    <string name="file_filter_all">Semua</string>
+    <string name="file_filter_torrents">File .torrent</string>
+    <string name="file_filter_completed">Selesai</string>
+    <string name="encryption_mode_prefer">Diutamakan</string>
+    <string name="encryption_mode_force">Dipaksa</string>
+    <string name="encryption_mode_disable">Nonaktif</string>
+    <string name="accent_theme_emerald_cyan">Zamrud / Sian</string>
+    <string name="accent_theme_phosphor_amber">Amber Fosfor</string>
+    <string name="accent_theme_crimson_hud">HUD Merah Tua</string>
+    <string name="accent_theme_ultraviolet">Ultraviolet</string>
+    <string name="accent_theme_stealth_mono">Mono Senyap</string>
+    <string name="launcher_icon_default">Default</string>
+    <string name="launcher_icon_stealth_mono">Mono Senyap</string>
+    <string name="launcher_icon_crimson_terminal">Terminal Merah Tua</string>
+    <string name="launcher_icon_gold_patron">Patron Emas</string>
+    <string name="piece_size_auto">Otomatis</string>
+</resources>

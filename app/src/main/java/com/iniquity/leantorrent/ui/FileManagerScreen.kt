@@ -77,6 +77,10 @@ import com.iniquity.leantorrent.ui.components.ConfirmActionDialog
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.iniquity.leantorrent.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -152,13 +156,13 @@ fun FileManagerScreen(
                 FilterChip(
                     selected = selectedFilter == tab,
                     onClick = { selectedFilter = tab },
-                    label = { Text(tab.label) }
+                    label = { Text(stringResource(tab.labelRes())) }
                 )
             }
             IconButton(onClick = { refreshScan() }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
-                    contentDescription = "Rescan files",
+                    contentDescription = stringResource(R.string.cd_rescan_files),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -181,13 +185,17 @@ fun FileManagerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${importedTorrents.size} imported .torrent(s)",
+                        text = pluralStringResource(
+                            R.plurals.file_manager_imported_torrents,
+                            importedTorrents.size,
+                            importedTorrents.size
+                        ),
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedButton(onClick = { deleteTargets = importedTorrents }) {
                         Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Clean Up")
+                        Text(stringResource(R.string.file_manager_action_cleanup))
                     }
                 }
             }
@@ -211,23 +219,23 @@ fun FileManagerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${batch.size} selected",
+                        text = stringResource(R.string.file_manager_selected_count, batch.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         IconButton(onClick = { moveTargets = batch }) {
-                            Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = "Move selected")
+                            Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = stringResource(R.string.cd_move_selected))
                         }
                         IconButton(onClick = { deleteTargets = batch }) {
                             Icon(
                                 Icons.Default.Delete,
-                                contentDescription = "Delete selected",
+                                contentDescription = stringResource(R.string.cd_delete_selected),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
                         IconButton(onClick = { selectedIds = emptySet() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear selection")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_clear_selection))
                         }
                     }
                 }
@@ -256,11 +264,11 @@ fun FileManagerScreen(
                             modifier = Modifier.size(40.dp)
                         )
                         Text(
-                            text = "No matching files found",
+                            text = stringResource(R.string.file_manager_empty_title),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Pull down to rescan app storage and SAF folder.",
+                            text = stringResource(R.string.file_manager_empty_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -290,17 +298,24 @@ fun FileManagerScreen(
                                 val intent = FileScannerRepository.buildOpenIntent(context, item)
                                 if (intent != null) {
                                     runCatching { context.startActivity(intent) }
-                                        .onFailure { onShowMessage("No app installed to open ${item.name}") }
+                                        .onFailure {
+                                            onShowMessage(context.getString(R.string.file_manager_no_app_to_open, item.name))
+                                        }
                                 } else {
-                                    onShowMessage("Unable to open ${item.name}")
+                                    onShowMessage(context.getString(R.string.file_manager_unable_to_open, item.name))
                                 }
                             },
                             onShare = {
                                 val intent = FileScannerRepository.buildShareIntent(context, item)
                                 if (intent != null) {
-                                    context.startActivity(android.content.Intent.createChooser(intent, "Share ${item.name}"))
+                                    context.startActivity(
+                                        android.content.Intent.createChooser(
+                                            intent,
+                                            context.getString(R.string.file_manager_share_chooser, item.name)
+                                        )
+                                    )
                                 } else {
-                                    onShowMessage("Unable to share ${item.name}")
+                                    onShowMessage(context.getString(R.string.file_manager_unable_to_share, item.name))
                                 }
                             },
                             onMove = { moveTargets = listOf(item) },
@@ -331,10 +346,12 @@ fun FileManagerScreen(
                     withContext(Dispatchers.Main) {
                         result
                             .onSuccess {
-                                onShowMessage("Renamed to $newName")
+                                onShowMessage(context.getString(R.string.file_manager_renamed_to, newName))
                                 refreshScan()
                             }
-                            .onFailure { onShowMessage(it.message ?: "Rename failed") }
+                            .onFailure {
+                                onShowMessage(it.message ?: context.getString(R.string.file_manager_rename_failed))
+                            }
                     }
                 }
             }
@@ -361,13 +378,26 @@ fun FileManagerScreen(
                         result.onSuccess { batch ->
                             selectedIds = emptySet()
                             val msg = if (batch.skippedProtected > 0) {
-                                "Moved ${batch.processed} file(s) to $category (${batch.skippedProtected} active skipped)"
+                                context.resources.getQuantityString(
+                                    R.plurals.file_manager_moved_files_skipped,
+                                    batch.processed,
+                                    batch.processed,
+                                    category,
+                                    batch.skippedProtected
+                                )
                             } else {
-                                "Moved ${batch.processed} file(s) to $category"
+                                context.resources.getQuantityString(
+                                    R.plurals.file_manager_moved_files,
+                                    batch.processed,
+                                    batch.processed,
+                                    category
+                                )
                             }
                             onShowMessage(msg)
                             refreshScan()
-                        }.onFailure { onShowMessage(it.message ?: "Move failed") }
+                        }.onFailure {
+                            onShowMessage(it.message ?: context.getString(R.string.file_manager_move_failed))
+                        }
                     }
                 }
             }
@@ -376,13 +406,13 @@ fun FileManagerScreen(
 
     deleteTargets?.let { targets ->
         ConfirmActionDialog(
-            title = "Delete ${targets.size} file(s)?",
+            title = pluralStringResource(R.plurals.file_manager_delete_title, targets.size, targets.size),
             message = if (targets.size == 1) {
-                "Delete \"${targets.first().name}\" permanently?"
+                stringResource(R.string.file_manager_delete_single_message, targets.first().name)
             } else {
-                "Delete ${targets.size} selected files permanently? This cannot be undone."
+                stringResource(R.string.file_manager_delete_multi_message, targets.size)
             },
-            confirmLabel = "Delete",
+            confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 val toDelete = targets
                 deleteTargets = null
@@ -398,14 +428,25 @@ fun FileManagerScreen(
                             .onSuccess { batch ->
                                 selectedIds = emptySet()
                                 val msg = if (batch.skippedProtected > 0) {
-                                    "Deleted ${batch.processed} file(s) (${batch.skippedProtected} active skipped)"
+                                    context.resources.getQuantityString(
+                                        R.plurals.file_manager_deleted_files_skipped,
+                                        batch.processed,
+                                        batch.processed,
+                                        batch.skippedProtected
+                                    )
                                 } else {
-                                    "Deleted ${batch.processed} file(s)"
+                                    context.resources.getQuantityString(
+                                        R.plurals.file_manager_deleted_files,
+                                        batch.processed,
+                                        batch.processed
+                                    )
                                 }
                                 onShowMessage(msg)
                                 refreshScan()
                             }
-                            .onFailure { onShowMessage(it.message ?: "Delete failed") }
+                            .onFailure {
+                                onShowMessage(it.message ?: context.getString(R.string.file_manager_delete_failed))
+                            }
                     }
                 }
             },
@@ -447,19 +488,19 @@ private fun LockedFileManagerPreview(onUpgradeToPro: () -> Unit) {
                     tint = LeanColors.AmberAccent,
                     modifier = Modifier.size(36.dp)
                 )
-                BadgePill(label = "LEANTORRENT PRO")
+                BadgePill(label = stringResource(R.string.file_manager_locked_badge))
                 Text(
-                    text = "On-Device File Manager & Scanner",
+                    text = stringResource(R.string.file_manager_locked_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Scan Downloads & sorted category folders, one-tap import & clean up .torrent files, batch Move/Rename/Delete, Share via FileProvider, and inspect SHA-256 checksums.",
+                    text = stringResource(R.string.file_manager_locked_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(onClick = onUpgradeToPro) {
-                    Text("Unlock with Pro ($1.99+)")
+                    Text(stringResource(R.string.file_manager_unlock_pro))
                 }
             }
         }
@@ -534,7 +575,7 @@ private fun ScannedFileRow(
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (item.isImportedTorrent) {
-                        BadgePill(label = "IMPORTED", color = LeanColors.EmeraldAccent)
+                        BadgePill(label = stringResource(R.string.file_manager_badge_imported), color = LeanColors.EmeraldAccent)
                     }
                     Text(
                         text = formatBytes(item.sizeBytes),
@@ -551,46 +592,46 @@ private fun ScannedFileRow(
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Import")
+                    Text(stringResource(R.string.file_manager_action_import), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "File actions")
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_file_actions))
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Open") },
+                        text = { Text(stringResource(R.string.action_open)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                         onClick = { menuExpanded = false; onOpen() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Share") },
+                        text = { Text(stringResource(R.string.action_share)) },
                         leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                         onClick = { menuExpanded = false; onShare() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Move") },
+                        text = { Text(stringResource(R.string.file_manager_action_move)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null) },
                         onClick = { menuExpanded = false; onMove() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Rename") },
+                        text = { Text(stringResource(R.string.file_manager_action_rename)) },
                         leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) },
                         onClick = { menuExpanded = false; onRename() }
                     )
                     DropdownMenuItem(
-                        text = { Text("File Info / SHA-256") },
+                        text = { Text(stringResource(R.string.file_manager_action_info_sha256)) },
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                         onClick = { menuExpanded = false; onInfo() }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
                             Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         },
@@ -611,13 +652,13 @@ private fun RenameFileDialog(
     var name by remember(initialName) { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename File") },
+        title = { Text(stringResource(R.string.file_manager_rename_dialog_title)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("File name") },
+                label = { Text(stringResource(R.string.file_manager_rename_field_label)) },
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -626,11 +667,11 @@ private fun RenameFileDialog(
                 onClick = { onConfirm(name) },
                 enabled = name.isNotBlank() && name != initialName
             ) {
-                Text("Rename")
+                Text(stringResource(R.string.file_manager_action_rename))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -644,7 +685,7 @@ private fun MoveFilesDialog(
     val destinations = listOf("Root") + TorrentCategory.allFolderNames
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move $count file(s) to…") },
+        title = { Text(pluralStringResource(R.plurals.file_manager_move_dialog_title, count, count)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 destinations.forEach { folder ->
@@ -658,7 +699,7 @@ private fun MoveFilesDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -678,13 +719,13 @@ private fun FileInfoDialog(
         title = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.iniquity.leantorrent.ui.components.LabeledValue("Location", item.displayLocation, monospace = true, compactLabel = true)
-                com.iniquity.leantorrent.ui.components.LabeledValue("Size", formatBytes(item.sizeBytes), monospace = true, compactLabel = true)
-                com.iniquity.leantorrent.ui.components.LabeledValue("MIME Type", item.mimeType, monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue(stringResource(R.string.file_manager_info_location), item.displayLocation, monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue(stringResource(R.string.file_manager_info_size), formatBytes(item.sizeBytes), monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue(stringResource(R.string.file_manager_info_mime_type), item.mimeType, monospace = true, compactLabel = true)
                 val formattedDate = remember(item.lastModifiedMs) {
                     com.iniquity.leantorrent.util.formatTimestamp(item.lastModifiedMs)
                 }
-                com.iniquity.leantorrent.ui.components.LabeledValue("Modified", formattedDate, monospace = true, compactLabel = true)
+                com.iniquity.leantorrent.ui.components.LabeledValue(stringResource(R.string.file_manager_info_modified), formattedDate, monospace = true, compactLabel = true)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 when {
                     computing -> {
@@ -693,30 +734,30 @@ private fun FileInfoDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            Text("Computing SHA-256…", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.file_manager_computing_sha256), style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    sha256 != null -> com.iniquity.leantorrent.ui.components.LabeledValue("SHA-256", sha256!!, monospace = true, compactLabel = true)
+                    sha256 != null -> com.iniquity.leantorrent.ui.components.LabeledValue(stringResource(R.string.file_manager_sha256_label), sha256!!, monospace = true, compactLabel = true)
                     else -> {
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
                                     computing = true
                                     sha256 = FileScannerRepository.computeSha256(context, item)
-                                        .getOrElse { "Error: ${it.message}" }
+                                        .getOrElse { context.getString(R.string.file_manager_sha256_error, it.message.orEmpty()) }
                                     computing = false
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Compute SHA-256 Checksum")
+                            Text(stringResource(R.string.file_manager_compute_sha256))
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }

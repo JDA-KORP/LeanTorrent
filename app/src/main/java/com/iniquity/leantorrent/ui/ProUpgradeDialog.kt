@@ -22,9 +22,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.billing.ProTier
 import com.iniquity.leantorrent.ui.components.BadgePill
 import com.iniquity.leantorrent.ui.components.LabeledValue
@@ -53,7 +55,7 @@ fun ProUpgradeDialog(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Support LeanTorrent",
+                    text = stringResource(R.string.billing_dialog_title),
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -67,13 +69,13 @@ fun ProUpgradeDialog(
             ) {
                 LeanCard(padding = 10.dp) {
                     LabeledValue(
-                        label = "Pro ($1.99 – $3.99)",
-                        value = "On-Device File Manager & Scanner, AMOLED #000000, Wi-Fi Only & Battery guards"
+                        label = stringResource(R.string.billing_pro_summary_label),
+                        value = stringResource(R.string.billing_pro_summary_desc)
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     LabeledValue(
-                        label = "Backer / Patron ($7.99+)",
-                        value = "All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons & per-torrent speed limits"
+                        label = stringResource(R.string.billing_patron_summary_label),
+                        value = stringResource(R.string.billing_patron_summary_desc)
                     )
                 }
 
@@ -109,20 +111,29 @@ fun ProUpgradeDialog(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = tier.title,
+                                        text = stringResource(
+                                            when (tier) {
+                                                ProTier.SUPPORTER -> R.string.billing_tier_supporter
+                                                ProTier.PRO -> R.string.billing_tier_standard_pro
+                                                ProTier.BACKER -> R.string.billing_tier_backer
+                                                ProTier.PATRON -> R.string.billing_tier_patron
+                                            }
+                                        ),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     if (tier.isPatronTier) {
-                                        BadgePill(label = "PATRON")
+                                        BadgePill(label = stringResource(R.string.badge_patron))
                                     }
                                 }
                                 Text(
-                                    text = if (tier.isPatronTier) {
-                                        "Unlocks Pro + Patron extras"
-                                    } else {
-                                        "Unlocks LeanTorrent Pro"
-                                    },
+                                    text = stringResource(
+                                        if (tier.isPatronTier) {
+                                            R.string.billing_unlocks_patron
+                                        } else {
+                                            R.string.billing_unlocks_pro
+                                        }
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -135,7 +146,7 @@ fun ProUpgradeDialog(
                                 if (owned) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Active",
+                                        contentDescription = stringResource(R.string.cd_tier_owned),
                                         tint = LeanColors.EmeraldAccent
                                     )
                                 }
@@ -155,7 +166,7 @@ fun ProUpgradeDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

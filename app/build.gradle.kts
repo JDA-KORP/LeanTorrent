@@ -2,9 +2,7 @@ import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+    id("com.iniquity.android.app")
     alias(libs.plugins.triplet.play)
 }
 
@@ -17,14 +15,11 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.iniquity.leantorrent"
-    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.iniquity.leantorrent"
-        minSdk = 26
-        targetSdk = 36
-        versionCode = 22
-        versionName = "1.3.0"
+        versionCode = 23
+        versionName = "1.3.1"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -47,30 +42,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
         }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
     }
 
     packaging {
@@ -98,6 +73,10 @@ play {
 }
 
 dependencies {
+    implementation(libs.iniquity.core.i18n)
+    implementation(libs.iniquity.core.ui)
+    implementation(libs.iniquity.core.billing)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -109,7 +88,7 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.android.billing.ktx)
+    implementation(libs.play.billing.ktx)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.kotlinx.coroutines.android)
 

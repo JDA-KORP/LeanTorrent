@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.iniquity.leantorrent.MainActivity
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.engine.TorrentEngine
 import com.iniquity.leantorrent.engine.TorrentStatusItem
 import com.iniquity.leantorrent.util.formatSpeed
@@ -168,10 +169,10 @@ class TorrentForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Active Torrents",
+                getString(R.string.notification_channel_transfers_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Shows active download and upload speeds"
+                description = getString(R.string.notification_channel_transfers_desc)
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -190,9 +191,18 @@ class TorrentForegroundService : Service() {
 
         val contentText = when {
             guardPauseReason != null && torrents.isNotEmpty() -> guardPauseReason
-            torrents.isEmpty() -> "Idle — no active torrents"
-            allPaused || activeCount == 0 -> "Paused (${torrents.size} queued)"
-            else -> "$activeCount active • ↓ ${formatSpeed(totalDown)} • ↑ ${formatSpeed(totalUp)}"
+            torrents.isEmpty() -> getString(R.string.notification_status_idle)
+            allPaused || activeCount == 0 -> resources.getQuantityString(
+                R.plurals.notification_status_paused_queued,
+                torrents.size,
+                torrents.size
+            )
+            else -> getString(
+                R.string.notification_status_active,
+                activeCount,
+                formatSpeed(totalDown),
+                formatSpeed(totalUp)
+            )
         }
 
         val openAppIntent = PendingIntent.getActivity(
@@ -206,7 +216,11 @@ class TorrentForegroundService : Service() {
 
         val effectivelyPaused = allPaused || (torrents.isNotEmpty() && torrents.all { it.isPaused })
         val toggleAction = if (effectivelyPaused) ACTION_RESUME_ALL else ACTION_PAUSE_ALL
-        val toggleLabel = if (effectivelyPaused) "Resume" else "Pause"
+        val toggleLabel = if (effectivelyPaused) {
+            getString(R.string.action_resume)
+        } else {
+            getString(R.string.action_pause)
+        }
         val toggleIntent = Intent(this, TorrentForegroundService::class.java).setAction(toggleAction)
         val togglePendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             PendingIntent.getForegroundService(
@@ -243,14 +257,14 @@ class TorrentForegroundService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("LeanTorrent")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(contentText)
             .setContentIntent(openAppIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .addAction(0, toggleLabel, togglePendingIntent)
-            .addAction(0, "Stop", stopPendingIntent)
+            .addAction(0, getString(R.string.action_stop), stopPendingIntent)
             .build()
     }
 

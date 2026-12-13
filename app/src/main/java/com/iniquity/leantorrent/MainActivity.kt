@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
             }.onSuccess {
                 TorrentEngine.updateSafTreeUri(uri.toString())
             }.onFailure {
-                Toast.makeText(this, "Unable to persist folder permission", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_folder_permission_failed), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -266,20 +266,20 @@ class MainActivity : ComponentActivity() {
 
     private fun copyMagnetToClipboard(magnetUri: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("Magnet URI", magnetUri))
-        Toast.makeText(this, "Magnet link copied", Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.clipboard_label_magnet_uri), magnetUri))
+        Toast.makeText(this, getString(R.string.toast_magnet_copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun openVideoFile(path: String) {
         val file = File(path)
         if (!file.exists()) {
-            Toast.makeText(this, "Video file not ready yet", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_video_not_ready), Toast.LENGTH_SHORT).show()
             return
         }
         val uri = runCatching {
             FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
         }.getOrElse {
-            Toast.makeText(this, "Unable to open video file", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_video_open_failed), Toast.LENGTH_SHORT).show()
             return
         }
         val ext = file.extension.lowercase()
@@ -291,7 +291,7 @@ class MainActivity : ComponentActivity() {
         runCatching {
             startActivity(viewIntent)
         }.onFailure {
-            Toast.makeText(this, "No video player found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_no_video_player), Toast.LENGTH_SHORT).show()
         }
     }
 
