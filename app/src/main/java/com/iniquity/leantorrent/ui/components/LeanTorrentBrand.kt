@@ -3,7 +3,7 @@ package com.iniquity.leantorrent.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -11,17 +11,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 
 @Composable
 fun LeanTorrentEmblem(
@@ -155,6 +160,9 @@ fun LeanTorrentWordmark(modifier: Modifier = Modifier) {
     )
 }
 
+private val LeanGlowColor = Color(0xFFE2F1FF)
+private val TorrentGlowColor = Color(0xFF2DD4BF)
+
 @Composable
 fun LeanTorrentHeaderBrand(
     modifier: Modifier = Modifier,
@@ -162,8 +170,65 @@ fun LeanTorrentHeaderBrand(
     isPatron: Boolean = false,
     onBadgeClick: (() -> Unit)? = null
 ) {
+    val isPaid = isPro || isPatron
+    val isLightSurface = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val surfaceGlowFactor = if (isLightSurface) 0.65f else 1f
+    val glowBlendMode = if (isLightSurface) BlendMode.SrcOver else BlendMode.Screen
+
+    val titleGlowModifier = if (isPaid) {
+        Modifier.drawBehind {
+            val wordmarkStartX = 40.dp.toPx()
+            val leanCenter = Offset(
+                x = (wordmarkStartX + 23.dp.toPx()).coerceAtMost(size.width),
+                y = size.height * 0.52f
+            )
+            val torrentCenter = Offset(
+                x = (wordmarkStartX + 84.dp.toPx()).coerceAtMost(size.width),
+                y = size.height * 0.52f
+            )
+            val leanRadius = 32.dp.toPx()
+            val torrentRadius = 46.dp.toPx()
+
+            scale(scaleX = 1.35f, scaleY = 0.82f, pivot = leanCenter) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0.0f to LeanGlowColor.copy(alpha = 0.12f * surfaceGlowFactor),
+                            1.0f to Color.Transparent
+                        ),
+                        center = leanCenter,
+                        radius = leanRadius
+                    ),
+                    radius = leanRadius,
+                    center = leanCenter,
+                    blendMode = glowBlendMode
+                )
+            }
+
+            scale(scaleX = 1.35f, scaleY = 0.82f, pivot = torrentCenter) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0.0f to TorrentGlowColor.copy(alpha = 0.18f * surfaceGlowFactor),
+                            1.0f to Color.Transparent
+                        ),
+                        center = torrentCenter,
+                        radius = torrentRadius
+                    ),
+                    radius = torrentRadius,
+                    center = torrentCenter,
+                    blendMode = glowBlendMode
+                )
+            }
+        }
+    } else {
+        Modifier
+    }
+
     Row(
-        modifier = modifier.graphicsLayer { clip = false },
+        modifier = modifier
+            .graphicsLayer { clip = false }
+            .then(titleGlowModifier),
         verticalAlignment = Alignment.CenterVertically
     ) {
         LeanTorrentEmblem(size = 30.dp)
@@ -173,7 +238,9 @@ fun LeanTorrentHeaderBrand(
             isPro = isPro,
             isPatron = isPatron,
             onClick = onBadgeClick,
-            modifier = Modifier.padding(start = 7.dp)
+            modifier = Modifier
+                .offset(x = (-8).dp, y = 2.dp)
+                .zIndex(1f)
         )
     }
 }
