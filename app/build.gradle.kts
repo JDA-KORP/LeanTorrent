@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "com.iniquity.leantorrent"
-        versionCode = 23
+        versionCode = 24
         versionName = "1.3.1"
 
         ndk {
