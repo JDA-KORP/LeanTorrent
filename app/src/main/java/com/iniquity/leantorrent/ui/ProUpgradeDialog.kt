@@ -80,7 +80,7 @@ fun ProUpgradeDialog(
                 }
 
                 ProTier.entries.forEach { tier ->
-                    val priceLabel = tierPrices[tier.productId] ?: tier.fallbackPrice
+                    val priceLabel = tierPrices[tier.productId]
                     val owned = if (tier.isPatronTier) isPatron else isPro
                     val accent = if (tier.isPatronTier) LeanColors.AmberAccent else MaterialTheme.colorScheme.primary
 
@@ -113,9 +113,7 @@ fun ProUpgradeDialog(
                                     Text(
                                         text = stringResource(
                                             when (tier) {
-                                                ProTier.SUPPORTER -> R.string.billing_tier_supporter
                                                 ProTier.PRO -> R.string.billing_tier_standard_pro
-                                                ProTier.BACKER -> R.string.billing_tier_backer
                                                 ProTier.PATRON -> R.string.billing_tier_patron
                                             }
                                         ),
@@ -150,14 +148,16 @@ fun ProUpgradeDialog(
                                         tint = LeanColors.EmeraldAccent
                                     )
                                 }
-                                Text(
-                                    text = priceLabel,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = accent
-                                )
+                                if (!priceLabel.isNullOrBlank()) {
+                                    Text(
+                                        text = priceLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = accent
+                                    )
+                                }
                             }
                         }
                     }

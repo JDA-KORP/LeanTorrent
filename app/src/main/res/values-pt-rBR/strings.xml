@@ -38,9 +38,9 @@
     <string name="cd_pro_tier_active">Nível Pro ativo</string>
     <string name="cd_tier_owned">Ativo</string>
     <string name="billing_dialog_title">Apoiar o LeanTorrent</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Gerenciador e scanner de arquivos local, AMOLED #000000, somente Wi-Fi e proteção de bateria</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">Tudo do Pro + criar arquivos .torrent, selo PATRON, 4 temas HUD, 4 ícones e limites por torrent</string>
     <string name="billing_tier_supporter">Apoiador</string>
     <string name="billing_tier_standard_pro">Pro padrão</string>
@@ -194,7 +194,7 @@
     <string name="file_manager_delete_failed">Falha ao excluir</string>
     <string name="file_manager_locked_title">Gerenciador e scanner de arquivos local</string>
     <string name="file_manager_locked_subtitle">Escaneie Downloads e pastas organizadas, importe e limpe arquivos .torrent com um toque, mova/renomeie/exclua em lote, compartilhe via FileProvider e verifique hashes SHA-256.</string>
-    <string name="file_manager_unlock_pro">Desbloquear com Pro ($1.99+)</string>
+    <string name="file_manager_unlock_pro">Desbloquear com Pro</string>
     <string name="file_manager_badge_imported">IMPORTADO</string>
     <string name="file_manager_action_import">Importar</string>
     <string name="cd_file_actions">Ações do arquivo</string>

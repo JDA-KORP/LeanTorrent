@@ -39,9 +39,9 @@
     <string name="cd_pro_tier_active">Уровень Pro активен</string>
     <string name="cd_tier_owned">Активно</string>
     <string name="billing_dialog_title">Поддержать LeanTorrent</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Локальный файловый менеджер и сканер, AMOLED #000000, только Wi-Fi и защита батареи</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">Всё из Pro + создание .torrent, значок PATRON, 4 HUD-темы, 4 иконки и лимиты скорости на торрент</string>
     <string name="billing_tier_supporter">Поддержка</string>
     <string name="billing_tier_standard_pro">Стандарт Pro</string>
@@ -202,7 +202,7 @@
     <string name="file_manager_delete_failed">Не удалось удалить</string>
     <string name="file_manager_locked_title">Локальный файловый менеджер и сканер</string>
     <string name="file_manager_locked_subtitle">Сканирование Загрузок и папок категорий, импорт и очистка .torrent в одно касание, пакетное перемещение/переименование/удаление, отправка через FileProvider и проверка SHA-256.</string>
-    <string name="file_manager_unlock_pro">Открыть с Pro ($1.99+)</string>
+    <string name="file_manager_unlock_pro">Открыть с Pro</string>
     <string name="file_manager_badge_imported">ИМПОРТ</string>
     <string name="file_manager_action_import">Импорт</string>
     <string name="cd_file_actions">Действия с файлом</string>

@@ -36,9 +36,9 @@
     <string name="cd_pro_tier_active">Paket Pro aktif</string>
     <string name="cd_tier_owned">Aktif</string>
     <string name="billing_dialog_title">Dukung LeanTorrent</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Manajer &amp; pemindai file lokal, AMOLED #000000, Khusus Wi-Fi &amp; penjaga baterai</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">Semua fitur Pro + Buat file .torrent, lencana PATRON, 4 tema aksen HUD, 4 ikon aplikasi &amp; batas kecepatan per torrent</string>
     <string name="billing_tier_supporter">Pendukung</string>
     <string name="billing_tier_standard_pro">Pro Standar</string>
@@ -178,7 +178,7 @@
     <string name="file_manager_delete_failed">Gagal menghapus</string>
     <string name="file_manager_locked_title">Manajer &amp; Pemindai File Lokal</string>
     <string name="file_manager_locked_subtitle">Pindai Unduhan &amp; folder kategori, impor &amp; bersihkan file .torrent sekali ketuk, Pindah/Ubah nama/Hapus massal, Bagikan via FileProvider, dan periksa checksum SHA-256.</string>
-    <string name="file_manager_unlock_pro">Buka dengan Pro ($1.99+)</string>
+    <string name="file_manager_unlock_pro">Buka dengan Pro</string>
     <string name="file_manager_badge_imported">DIIMPOR</string>
     <string name="file_manager_action_import">Impor</string>
     <string name="cd_file_actions">Tindakan file</string>

@@ -41,9 +41,9 @@
     <string name="cd_pro_tier_active">مستوى Pro نشط</string>
     <string name="cd_tier_owned">نشط</string>
     <string name="billing_dialog_title">دعم LeanTorrent</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">مدير وماسح الملفات المحلي، AMOLED #000000، حماية Wi-Fi فقط والبطارية</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">كل مزايا Pro + إنشاء ملفات .torrent، شارة PATRON، 4 سمات HUD، 4 أيقونات وحدود سرعة لكل تورنت</string>
     <string name="billing_tier_supporter">داعم</string>
     <string name="billing_tier_standard_pro">Pro القياسي</string>
@@ -218,7 +218,7 @@
     <string name="file_manager_delete_failed">فشل الحذف</string>
     <string name="file_manager_locked_title">مدير وماسح الملفات المحلي</string>
     <string name="file_manager_locked_subtitle">افحص التنزيلات والمجلدات المصنفة، استورد ونظف ملفات .torrent بنقرة واحدة، انقل/أعد تسمية/احذف بالجملة، شارك عبر FileProvider، وتحقق من قيم SHA-256.</string>
-    <string name="file_manager_unlock_pro">افتح مع Pro ($1.99+)</string>
+    <string name="file_manager_unlock_pro">افتح مع Pro</string>
     <string name="file_manager_badge_imported">مستورد</string>
     <string name="file_manager_action_import">استيراد</string>
     <string name="cd_file_actions">إجراءات الملف</string>

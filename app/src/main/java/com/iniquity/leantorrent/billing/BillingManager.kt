@@ -28,13 +28,10 @@ import kotlinx.coroutines.launch
 enum class ProTier(
     val productId: String,
     val title: String,
-    val fallbackPrice: String,
     val isPatronTier: Boolean
 ) {
-    SUPPORTER("leantorrent_pro_supporter", "Supporter", "$1.99", false),
-    PRO("leantorrent_pro", "Standard Pro", "$3.99", false),
-    BACKER("leantorrent_pro_backer", "Backer", "$7.99", true),
-    PATRON("leantorrent_pro_patron", "Patron", "$14.99", true);
+    PRO("leantorrent_pro", "Standard Pro", false),
+    PATRON("leantorrent_pro_patron", "Patron", true);
 
     companion object {
         val ALL_PRODUCT_IDS: Set<String> = entries.map { it.productId }.toSet()
@@ -294,8 +291,10 @@ object BillingManager {
                 val updatedPrices = mutableMapOf<String, String>()
                 for (details in queryProductDetailsResult.productDetailsList) {
                     productDetailsMap[details.productId] = details
-                    details.oneTimePurchaseOfferDetails?.formattedPrice?.let { price ->
-                        updatedPrices[details.productId] = price
+                    val formattedPrice = details.oneTimePurchaseOfferDetails?.formattedPrice
+                        ?: details.oneTimePurchaseOfferDetailsList?.firstOrNull()?.formattedPrice
+                    if (!formattedPrice.isNullOrBlank()) {
+                        updatedPrices[details.productId] = formattedPrice
                     }
                 }
                 _tierPrices.value = updatedPrices

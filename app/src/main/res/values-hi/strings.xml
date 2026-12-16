@@ -37,9 +37,9 @@
     <string name="cd_pro_tier_active">Pro स्तर सक्रिय</string>
     <string name="cd_tier_owned">सक्रिय</string>
     <string name="billing_dialog_title">LeanTorrent का समर्थन करें</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">ऑन-डिवाइस फ़ाइल प्रबंधक और स्कैनर, AMOLED #000000, केवल Wi-Fi और बैटरी सुरक्षा</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">सभी Pro सुविधाएँ + .torrent फ़ाइल बनाएँ, PATRON बैज, 4 HUD थीम, 4 आइकन और प्रति-टॉरेंट गति सीमा</string>
     <string name="billing_tier_supporter">समर्थक</string>
     <string name="billing_tier_standard_pro">स्टैंडर्ड Pro</string>
@@ -186,7 +186,7 @@
     <string name="file_manager_delete_failed">हटाने में विफल</string>
     <string name="file_manager_locked_title">ऑन-डिवाइस फ़ाइल प्रबंधक और स्कैनर</string>
     <string name="file_manager_locked_subtitle">डाउनलोड और श्रेणी फ़ोल्डर स्कैन करें, एक-टैप में .torrent फ़ाइलें आयात व साफ़ करें, बैच में स्थानांतरित/नाम बदलें/हटाएँ, FileProvider से साझा करें और SHA-256 चेकसम जाँचें।</string>
-    <string name="file_manager_unlock_pro">Pro के साथ अनलॉक करें ($1.99+)</string>
+    <string name="file_manager_unlock_pro">Pro के साथ अनलॉक करें</string>
     <string name="file_manager_badge_imported">आयातित</string>
     <string name="file_manager_action_import">आयात करें</string>
     <string name="cd_file_actions">फ़ाइल क्रियाएँ</string>

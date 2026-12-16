@@ -42,9 +42,9 @@
     <string name="cd_pro_tier_active">Pro tier active</string>
     <string name="cd_tier_owned">Active</string>
     <string name="billing_dialog_title">Support LeanTorrent</string>
-    <string name="billing_pro_summary_label">Pro ($1.99 – $3.99)</string>
+    <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">On-Device File Manager &amp; Scanner, AMOLED #000000, Wi-Fi Only &amp; Battery guards</string>
-    <string name="billing_patron_summary_label">Backer / Patron ($7.99+)</string>
+    <string name="billing_patron_summary_label">Backer / Patron</string>
     <string name="billing_patron_summary_desc">All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons &amp; per-torrent speed limits</string>
     <string name="billing_tier_supporter">Supporter</string>
     <string name="billing_tier_standard_pro">Standard Pro</string>
@@ -194,7 +194,7 @@
     <string name="file_manager_locked_badge" translatable="false">LEANTORRENT PRO</string>
     <string name="file_manager_locked_title">On-Device File Manager &amp; Scanner</string>
     <string name="file_manager_locked_subtitle">Scan Downloads &amp; sorted category folders, one-tap import &amp; clean up .torrent files, batch Move/Rename/Delete, Share via FileProvider, and inspect SHA-256 checksums.</string>
-    <string name="file_manager_unlock_pro">Unlock with Pro ($1.99+)</string>
+    <string name="file_manager_unlock_pro">Unlock with Pro</string>
     <string name="file_manager_badge_imported">IMPORTED</string>
     <string name="file_manager_action_import">Import</string>
     <string name="cd_file_actions">File actions</string>

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iniquity.core.ui.TierHeaderBadge
 
 @Composable
 fun LeanTorrentEmblem(
