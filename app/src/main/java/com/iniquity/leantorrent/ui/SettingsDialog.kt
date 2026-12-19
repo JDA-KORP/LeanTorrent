@@ -71,6 +71,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iniquity.core.i18n.R as CoreI18nR
+import com.iniquity.core.ui.OpenSourceLicensesSheet
 import com.iniquity.leantorrent.BuildConfig
 import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.billing.BillingManager
@@ -186,15 +188,7 @@ fun SettingsDialog(
         mutableStateOf(settings.launcherIconId)
     }
     var showPrivacyPolicy by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val reviewerPatronUnlocked by BillingManager.reviewerPatronUnlockedFlow.collectAsStateWithLifecycle()
-    var versionTapCount by remember { mutableIntStateOf(0) }
-    var lastVersionTapMs by remember { mutableLongStateOf(0L) }
-    var activeToast by remember { mutableStateOf<Toast?>(null) }
-    fun showToast(message: String) {
-        activeToast?.cancel()
-        activeToast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also { it.show() }
-    }
+    var showLicensesSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(isPatron) {
         if (!isPatron) {
@@ -308,7 +302,8 @@ fun SettingsDialog(
                     dhtEnabled = dhtEnabled,
                     lsdEnabled = lsdEnabled,
                     pexEnabled = pexEnabled,
-                    onOpenPrivacyPolicy = { showPrivacyPolicy = true }
+                    onOpenPrivacyPolicy = { showPrivacyPolicy = true },
+                    onOpenLicenses = { showLicensesSheet = true }
                 )
 
                 Text(
@@ -322,36 +317,6 @@ fun SettingsDialog(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            val now = System.currentTimeMillis()
-                            val nextCount = if (now - lastVersionTapMs <= 2000L) {
-                                versionTapCount + 1
-                            } else {
-                                1
-                            }
-                            lastVersionTapMs = now
-                            if (nextCount >= 7) {
-                                versionTapCount = 0
-                                if (reviewerPatronUnlocked) {
-                                    BillingManager.clearReviewerPatronUnlock()
-                                    showToast(context.getString(R.string.settings_reviewer_disabled))
-                                } else {
-                                    BillingManager.unlockReviewerPatron(BillingManager.REVIEWER_PATRON_CODE)
-                                    showToast(context.getString(R.string.settings_reviewer_enabled))
-                                }
-                            } else {
-                                versionTapCount = nextCount
-                                if (nextCount in 4..6) {
-                                    val remaining = 7 - nextCount
-                                    val resId = if (reviewerPatronUnlocked) {
-                                        R.plurals.settings_reviewer_steps_disable
-                                    } else {
-                                        R.plurals.settings_reviewer_steps_enable
-                                    }
-                                    showToast(context.resources.getQuantityString(resId, remaining, remaining))
-                                }
-                            }
-                        }
                         .padding(vertical = 6.dp)
                 )
             }
@@ -404,6 +369,13 @@ fun SettingsDialog(
 
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
+    }
+
+    if (showLicensesSheet) {
+        OpenSourceLicensesSheet(
+            notices = LeanTorrentThirdPartyNotices,
+            onDismiss = { showLicensesSheet = false }
+        )
     }
 }
 
@@ -1002,7 +974,8 @@ private fun AboutSupportSection(
     dhtEnabled: Boolean,
     lsdEnabled: Boolean,
     pexEnabled: Boolean,
-    onOpenPrivacyPolicy: () -> Unit
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenLicenses: () -> Unit
 ) {
     SectionCard(title = stringResource(R.string.settings_section_about_protocol)) {
         OutlinedButton(
@@ -1013,6 +986,14 @@ private fun AboutSupportSection(
             Icon(Icons.Default.PrivacyTip, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.settings_privacy_policy_offline))
+        }
+
+        OutlinedButton(
+            onClick = onOpenLicenses,
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Text(stringResource(CoreI18nR.string.core_settings_open_source_licenses))
         }
 
         FlowRow(
