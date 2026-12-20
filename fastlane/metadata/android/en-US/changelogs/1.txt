@@ -1,0 +1,1 @@
+Initial release: native libtorrent engine, magnet and .torrent support, VPN kill-switch, selective file downloads, and zero-telemetry design.

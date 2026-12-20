@@ -44,11 +44,9 @@
     <string name="billing_dialog_title">Support LeanTorrent</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">On-Device File Manager &amp; Scanner, AMOLED #000000, Wi-Fi Only &amp; Battery guards</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">All Pro perks + Create .torrent Files, PATRON badge, 4 HUD accent themes, 4 launcher icons &amp; per-torrent speed limits</string>
-    <string name="billing_tier_supporter">Supporter</string>
     <string name="billing_tier_standard_pro">Standard Pro</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Unlocks Pro + Patron extras</string>
     <string name="billing_unlocks_pro">Unlocks LeanTorrent Pro</string>
@@ -224,23 +222,13 @@
     <string name="settings_auto_sort_title">Auto-Sort Completed Downloads</string>
     <string name="settings_auto_sort_subtitle">Sort into Video, Audio, Games, Books, or Other</string>
     <string name="settings_version_format" translatable="false">LeanTorrent v%1$s (%2$d)</string>
-    <string name="settings_reviewer_disabled">Reviewer Pro mode disabled</string>
-    <string name="settings_reviewer_enabled">Reviewer Pro mode enabled</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="one">%1$d step away to enable reviewer Pro mode</item>
-        <item quantity="other">%1$d steps away to enable reviewer Pro mode</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="one">%1$d step away to disable reviewer Pro mode</item>
-        <item quantity="other">%1$d steps away to disable reviewer Pro mode</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron Active</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro Active</string>
     <string name="settings_banner_upgrade_pro">Upgrade to LeanTorrent Pro</string>
     <string name="settings_banner_patron_desc">All Pro &amp; Patron extras unlocked (HUD themes, custom icons, speed limits).</string>
-    <string name="settings_banner_pro_desc">Pro active. Upgrade to Backer/Patron for HUD themes, custom icons &amp; speed limits.</string>
+    <string name="settings_banner_pro_desc">Pro active. Upgrade to Patron for HUD themes, custom icons &amp; speed limits.</string>
     <string name="settings_banner_free_desc">Unlock pure #000000 AMOLED theme, Wi-Fi Only guard, Battery auto-pause &amp; Patron extras.</string>
-    <string name="settings_banner_view_patron_tiers">View Backer / Patron Tiers</string>
+    <string name="settings_banner_view_patron_tiers">View Patron Tiers</string>
     <string name="settings_banner_choose_tier">Choose Support Tier</string>
     <string name="settings_section_pro_controls">LeanTorrent Pro Controls</string>
     <string name="settings_amoled_title">AMOLED Black (#000000)</string>

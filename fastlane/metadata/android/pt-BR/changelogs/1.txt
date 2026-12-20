@@ -1,0 +1,1 @@
+Lançamento inicial: motor nativo libtorrent, suporte a links magnet e .torrent, kill-switch de VPN e privacidade sem telemetria.

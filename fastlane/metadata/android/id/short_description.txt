@@ -1,0 +1,1 @@
+Klien BitTorrent ringan dengan VPN kill-switch dan tanpa pelacakan.

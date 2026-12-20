@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -31,7 +32,9 @@ class TorrentForegroundService : Service() {
 
     private var observerJob: Job? = null
     private var stopJob: Job? = null
+    private var idleStopJob: Job? = null
     private var isStopping = false
+    private var lastNotificationKey: Pair<String, Boolean>? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -78,6 +81,8 @@ class TorrentForegroundService : Service() {
     private fun stopGracefully(startId: Int?) {
         if (isStopping) return
         isStopping = true
+        idleStopJob?.cancel()
+        idleStopJob = null
         observerJob?.cancel()
         observerJob = null
         stopJob?.cancel()
@@ -106,24 +111,48 @@ class TorrentForegroundService : Service() {
             combine(
                 TorrentEngine.torrents,
                 TorrentEngine.isAllPaused,
-                TorrentEngine.guardPauseReason
-            ) { torrents, allPaused, guardReason ->
-                Triple(torrents, allPaused, guardReason)
-            }.collect { (torrents, allPaused, guardReason) ->
+                TorrentEngine.guardPauseReason,
+                TorrentEngine.isReady
+            ) { torrents, allPaused, guardReason, isReady ->
+                ServiceStateSnapshot(torrents, allPaused, guardReason, isReady)
+            }.collect { (torrents, allPaused, guardReason, isReady) ->
                 if (isStopping) return@collect
                 val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused && guardReason == null
                 if (hasActiveTransfer) {
+                    idleStopJob?.cancel()
+                    idleStopJob = null
                     acquireLocks()
                 } else {
                     releaseLocks()
+                    val shouldStopWhenIdle = isReady && (
+                        torrents.isEmpty() ||
+                            (guardReason == null && (allPaused || torrents.all { it.isPaused }))
+                        )
+                    if (shouldStopWhenIdle && idleStopJob?.isActive != true) {
+                        idleStopJob = serviceScope.launch {
+                            delay(IDLE_STOP_DELAY_MS)
+                            if (!isStopping) {
+                                stopGracefully(startId = null)
+                            }
+                        }
+                    } else if (!shouldStopWhenIdle) {
+                        idleStopJob?.cancel()
+                        idleStopJob = null
+                    }
                 }
 
-                val notificationManager =
-                    getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.notify(
-                    NOTIFICATION_ID,
-                    buildNotification(torrents, allPaused, guardReason)
-                )
+                val contentText = buildContentText(torrents, allPaused, guardReason)
+                val effectivelyPaused = allPaused || (torrents.isNotEmpty() && torrents.all { it.isPaused })
+                val notificationKey = contentText to effectivelyPaused
+                if (notificationKey != lastNotificationKey) {
+                    lastNotificationKey = notificationKey
+                    val notificationManager =
+                        getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    notificationManager.notify(
+                        NOTIFICATION_ID,
+                        buildNotification(torrents, allPaused, guardReason)
+                    )
+                }
             }
         }
     }
@@ -180,16 +209,23 @@ class TorrentForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(
+    private data class ServiceStateSnapshot(
+        val torrents: List<TorrentStatusItem>,
+        val allPaused: Boolean,
+        val guardReason: String?,
+        val isReady: Boolean
+    )
+
+    private fun buildContentText(
         torrents: List<TorrentStatusItem>,
         allPaused: Boolean,
         guardPauseReason: String?
-    ): Notification {
+    ): String {
         val totalDown = torrents.sumOf { it.downloadRateBytes.toLong() }
         val totalUp = torrents.sumOf { it.uploadRateBytes.toLong() }
         val activeCount = torrents.count { !it.isPaused }
 
-        val contentText = when {
+        return when {
             guardPauseReason != null && torrents.isNotEmpty() -> guardPauseReason
             torrents.isEmpty() -> getString(R.string.notification_status_idle)
             allPaused || activeCount == 0 -> resources.getQuantityString(
@@ -204,6 +240,14 @@ class TorrentForegroundService : Service() {
                 formatSpeed(totalUp)
             )
         }
+    }
+
+    private fun buildNotification(
+        torrents: List<TorrentStatusItem>,
+        allPaused: Boolean,
+        guardPauseReason: String?
+    ): Notification {
+        val contentText = buildContentText(torrents, allPaused, guardPauseReason)
 
         val openAppIntent = PendingIntent.getActivity(
             this,
@@ -278,6 +322,7 @@ class TorrentForegroundService : Service() {
 
         private const val WAKE_LOCK_TAG = "LeanTorrent:TransferWakeLock"
         private const val WIFI_LOCK_TAG = "LeanTorrent:TransferWifiLock"
+        private const val IDLE_STOP_DELAY_MS = 3000L
 
         fun start(context: Context) {
             val intent = Intent(context, TorrentForegroundService::class.java).setAction(ACTION_START)

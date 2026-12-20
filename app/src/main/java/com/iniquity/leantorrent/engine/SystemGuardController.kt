@@ -12,6 +12,7 @@ import android.os.BatteryManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.ConcurrentHashMap
 
 internal class SystemGuardController(
     private val onGuardInputsChanged: () -> Unit
@@ -32,6 +33,8 @@ internal class SystemGuardController(
     var isCharging: Boolean = true
         private set
 
+    private val activeVpnNetworks = ConcurrentHashMap.newKeySet<Network>()
+
     private val _isVpnActive = MutableStateFlow(false)
     val isVpnActive: StateFlow<Boolean> = _isVpnActive.asStateFlow()
 
@@ -50,12 +53,33 @@ internal class SystemGuardController(
     }
 
     private val vpnNetworkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = handleVpnChanged()
-        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = handleVpnChanged()
-        override fun onLost(network: Network) = handleVpnChanged()
+        override fun onAvailable(network: Network) {
+            val caps = runCatching { connectivityManager.getNetworkCapabilities(network) }.getOrNull()
+            if (caps != null && isInternetVpn(caps)) {
+                activeVpnNetworks.add(network)
+            } else if (caps == null) {
+                // Network matched TRANSPORT_VPN request; capabilities may arrive in onCapabilitiesChanged.
+                activeVpnNetworks.add(network)
+            }
+            updateVpnStateFromTracked()
+        }
 
-        private fun handleVpnChanged() {
-            refreshVpnActive()
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            if (isInternetVpn(capabilities)) {
+                activeVpnNetworks.add(network)
+            } else {
+                activeVpnNetworks.remove(network)
+            }
+            updateVpnStateFromTracked()
+        }
+
+        override fun onLost(network: Network) {
+            activeVpnNetworks.remove(network)
+            updateVpnStateFromTracked()
+        }
+
+        private fun updateVpnStateFromTracked() {
+            _isVpnActive.value = activeVpnNetworks.isNotEmpty()
             onGuardInputsChanged()
         }
     }
@@ -100,22 +124,29 @@ internal class SystemGuardController(
         runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
         runCatching { connectivityManager.unregisterNetworkCallback(vpnNetworkCallback) }
         runCatching { appContext.unregisterReceiver(batteryReceiver) }
+        activeVpnNetworks.clear()
         guardsRegistered = false
     }
 
     fun refreshVpnActive() {
         if (!::connectivityManager.isInitialized) return
-        _isVpnActive.value = checkIsVpnActive()
+        if (activeVpnNetworks.isNotEmpty()) {
+            _isVpnActive.value = true
+            return
+        }
+        val active = connectivityManager.activeNetwork
+        val caps = active?.let { runCatching { connectivityManager.getNetworkCapabilities(it) }.getOrNull() }
+        if (active != null && caps != null && isInternetVpn(caps)) {
+            activeVpnNetworks.add(active)
+            _isVpnActive.value = true
+        } else {
+            _isVpnActive.value = false
+        }
     }
 
-    private fun checkIsVpnActive(): Boolean {
-        return runCatching {
-            connectivityManager.allNetworks.any { net ->
-                val caps = connectivityManager.getNetworkCapabilities(net) ?: return@any false
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            }
-        }.getOrDefault(false)
+    private fun isInternetVpn(caps: NetworkCapabilities): Boolean {
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun checkIsUnmeteredWifi(): Boolean {

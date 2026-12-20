@@ -66,8 +66,10 @@ internal fun guessMimeType(fileName: String): String {
 internal fun ContentResolver.copyToSafDocument(sourceUri: Uri, destDoc: DocumentFile): Boolean {
     return runCatching {
         val input = openInputStream(sourceUri) ?: error("Unable to open source stream")
-        val out = openOutputStream(destDoc.uri) ?: error("Unable to open destination stream")
-        input.use { src -> out.use { dst -> src.copyTo(dst) } }
+        input.use { src ->
+            val out = openOutputStream(destDoc.uri) ?: error("Unable to open destination stream")
+            out.use { dst -> src.copyTo(dst) }
+        }
         true
     }.getOrElse {
         destDoc.delete()
@@ -77,8 +79,10 @@ internal fun ContentResolver.copyToSafDocument(sourceUri: Uri, destDoc: Document
 
 internal fun ContentResolver.copyFileToSafDocument(sourceFile: File, destDoc: DocumentFile): Boolean {
     return runCatching {
-        val out = openOutputStream(destDoc.uri) ?: error("Unable to open SAF output stream")
-        sourceFile.inputStream().use { src -> out.use { dst -> src.copyTo(dst) } }
+        sourceFile.inputStream().use { src ->
+            val out = openOutputStream(destDoc.uri) ?: error("Unable to open SAF output stream")
+            out.use { dst -> src.copyTo(dst) }
+        }
         true
     }.getOrElse {
         destDoc.delete()

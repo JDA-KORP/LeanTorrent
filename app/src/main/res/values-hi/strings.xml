@@ -39,11 +39,9 @@
     <string name="billing_dialog_title">LeanTorrent का समर्थन करें</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">ऑन-डिवाइस फ़ाइल प्रबंधक और स्कैनर, AMOLED #000000, केवल Wi-Fi और बैटरी सुरक्षा</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">सभी Pro सुविधाएँ + .torrent फ़ाइल बनाएँ, PATRON बैज, 4 HUD थीम, 4 आइकन और प्रति-टॉरेंट गति सीमा</string>
-    <string name="billing_tier_supporter">समर्थक</string>
     <string name="billing_tier_standard_pro">स्टैंडर्ड Pro</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Pro + Patron अतिरिक्त सुविधाएँ अनलॉक करें</string>
     <string name="billing_unlocks_pro">LeanTorrent Pro अनलॉक करें</string>
@@ -214,23 +212,13 @@
     <string name="settings_auto_skip_junk_subtitle">.exe, .url और *sample* को स्वतः अचयनित करें</string>
     <string name="settings_auto_sort_title">पूर्ण डाउनलोड स्वतः क्रमबद्ध करें</string>
     <string name="settings_auto_sort_subtitle">वीडियो, ऑडियो, गेम्स, किताबें या अन्य में क्रमबद्ध करें</string>
-    <string name="settings_reviewer_disabled">समीक्षक Pro मोड अक्षम किया गया</string>
-    <string name="settings_reviewer_enabled">समीक्षक Pro मोड सक्षम किया गया</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="one">समीक्षक Pro मोड सक्षम करने के लिए %1$d चरण शेष</item>
-        <item quantity="other">समीक्षक Pro मोड सक्षम करने के लिए %1$d चरण शेष</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="one">समीक्षक Pro मोड अक्षम करने के लिए %1$d चरण शेष</item>
-        <item quantity="other">समीक्षक Pro मोड अक्षम करने के लिए %1$d चरण शेष</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron सक्रिय</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro सक्रिय</string>
     <string name="settings_banner_upgrade_pro">LeanTorrent Pro में अपग्रेड करें</string>
     <string name="settings_banner_patron_desc">सभी Pro और Patron सुविधाएँ अनलॉक हैं (HUD थीम, कस्टम आइकन, गति सीमा)।</string>
-    <string name="settings_banner_pro_desc">Pro सक्रिय। HUD थीम, कस्टम आइकन और गति सीमा के लिए Backer/Patron में अपग्रेड करें।</string>
+    <string name="settings_banner_pro_desc">Pro सक्रिय। HUD थीम, कस्टम आइकन और गति सीमा के लिए Patron में अपग्रेड करें।</string>
     <string name="settings_banner_free_desc">शुद्ध #000000 AMOLED थीम, केवल Wi-Fi सुरक्षा, बैटरी ऑटो-पॉज़ और Patron सुविधाएँ अनलॉक करें।</string>
-    <string name="settings_banner_view_patron_tiers">Backer / Patron स्तर देखें</string>
+    <string name="settings_banner_view_patron_tiers">Patron स्तर देखें</string>
     <string name="settings_banner_choose_tier">समर्थन स्तर चुनें</string>
     <string name="settings_section_pro_controls">LeanTorrent Pro नियंत्रण</string>
     <string name="settings_amoled_title">AMOLED काला (#000000)</string>

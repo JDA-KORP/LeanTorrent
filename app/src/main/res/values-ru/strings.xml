@@ -41,11 +41,9 @@
     <string name="billing_dialog_title">Поддержать LeanTorrent</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Локальный файловый менеджер и сканер, AMOLED #000000, только Wi-Fi и защита батареи</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">Всё из Pro + создание .torrent, значок PATRON, 4 HUD-темы, 4 иконки и лимиты скорости на торрент</string>
-    <string name="billing_tier_supporter">Поддержка</string>
     <string name="billing_tier_standard_pro">Стандарт Pro</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Открывает Pro + бонусы Patron</string>
     <string name="billing_unlocks_pro">Открывает LeanTorrent Pro</string>
@@ -232,27 +230,13 @@
     <string name="settings_auto_skip_junk_subtitle">Автоматически снимать выбор с .exe, .url и *sample*</string>
     <string name="settings_auto_sort_title">Автосортировка загрузок</string>
     <string name="settings_auto_sort_subtitle">Сортировать по Видео, Аудио, Игры, Книги или Другое</string>
-    <string name="settings_reviewer_disabled">Режим Pro для ревьюера выключен</string>
-    <string name="settings_reviewer_enabled">Режим Pro для ревьюера включён</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="one">Остался %1$d шаг до включения режима Pro для ревьюера</item>
-        <item quantity="few">Осталось %1$d шага до включения режима Pro для ревьюера</item>
-        <item quantity="many">Осталось %1$d шагов до включения режима Pro для ревьюера</item>
-        <item quantity="other">Осталось %1$d шага до включения режима Pro для ревьюера</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="one">Остался %1$d шаг до выключения режима Pro для ревьюера</item>
-        <item quantity="few">Осталось %1$d шага до выключения режима Pro для ревьюера</item>
-        <item quantity="many">Осталось %1$d шагов до выключения режима Pro для ревьюера</item>
-        <item quantity="other">Осталось %1$d шага до выключения режима Pro для ревьюера</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron активен</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro активен</string>
     <string name="settings_banner_upgrade_pro">Перейти на LeanTorrent Pro</string>
     <string name="settings_banner_patron_desc">Все бонусы Pro и Patron открыты (HUD-темы, свои иконки, лимиты скорости).</string>
-    <string name="settings_banner_pro_desc">Pro активен. Перейдите на Backer/Patron ради HUD-тем, иконок и лимитов скорости.</string>
+    <string name="settings_banner_pro_desc">Pro активен. Перейдите на Patron ради HUD-тем, иконок и лимитов скорости.</string>
     <string name="settings_banner_free_desc">Откройте чистую AMOLED-тему #000000, защиту Wi-Fi, паузу по батарее и бонусы Patron.</string>
-    <string name="settings_banner_view_patron_tiers">Уровни Backer / Patron</string>
+    <string name="settings_banner_view_patron_tiers">Уровни Patron</string>
     <string name="settings_banner_choose_tier">Выбрать уровень поддержки</string>
     <string name="settings_section_pro_controls">Функции LeanTorrent Pro</string>
     <string name="settings_amoled_title">Чёрный AMOLED (#000000)</string>

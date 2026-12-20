@@ -54,8 +54,7 @@ data class PersistedSettings(
     val ipBlocklistAutoUpdateWeekly: Boolean = false,
     val ipBlocklistRuleCount: Int = 0,
     val ipBlocklistLastUpdated: Long = 0L,
-    val ipBlocklistFileName: String? = null,
-    val reviewerPatronUnlocked: Boolean = false
+    val ipBlocklistFileName: String? = null
 )
 
 internal object EnginePreferences {
@@ -87,7 +86,6 @@ internal object EnginePreferences {
     private val KEY_IP_BLOCKLIST_RULE_COUNT = intPreferencesKey("ip_blocklist_rule_count")
     private val KEY_IP_BLOCKLIST_LAST_UPDATED = longPreferencesKey("ip_blocklist_last_updated")
     private val KEY_IP_BLOCKLIST_FILE_NAME = stringPreferencesKey("ip_blocklist_file_name")
-    val KEY_REVIEWER_PATRON_UNLOCKED = booleanPreferencesKey("reviewer_patron_unlocked")
 
     suspend fun load(context: Context): PersistedSettings {
         val prefs = context.leanTorrentDataStore.data.first()
@@ -121,8 +119,7 @@ internal object EnginePreferences {
             ipBlocklistAutoUpdateWeekly = prefs[KEY_IP_BLOCKLIST_AUTO_UPDATE_WEEKLY] ?: false,
             ipBlocklistRuleCount = prefs[KEY_IP_BLOCKLIST_RULE_COUNT] ?: 0,
             ipBlocklistLastUpdated = prefs[KEY_IP_BLOCKLIST_LAST_UPDATED] ?: 0L,
-            ipBlocklistFileName = prefs[KEY_IP_BLOCKLIST_FILE_NAME],
-            reviewerPatronUnlocked = prefs[KEY_REVIEWER_PATRON_UNLOCKED] ?: false
+            ipBlocklistFileName = prefs[KEY_IP_BLOCKLIST_FILE_NAME]
         )
     }
 

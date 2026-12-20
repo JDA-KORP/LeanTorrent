@@ -38,11 +38,9 @@
     <string name="billing_dialog_title">Dukung LeanTorrent</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Manajer &amp; pemindai file lokal, AMOLED #000000, Khusus Wi-Fi &amp; penjaga baterai</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">Semua fitur Pro + Buat file .torrent, lencana PATRON, 4 tema aksen HUD, 4 ikon aplikasi &amp; batas kecepatan per torrent</string>
-    <string name="billing_tier_supporter">Pendukung</string>
     <string name="billing_tier_standard_pro">Pro Standar</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Membuka Pro + ekstra Patron</string>
     <string name="billing_unlocks_pro">Membuka LeanTorrent Pro</string>
@@ -205,21 +203,13 @@
     <string name="settings_auto_skip_junk_subtitle">Batal pilih .exe, .url, dan *sample* otomatis</string>
     <string name="settings_auto_sort_title">Sortir Unduhan Selesai</string>
     <string name="settings_auto_sort_subtitle">Sortir ke Video, Audio, Game, Buku, atau Lainnya</string>
-    <string name="settings_reviewer_disabled">Mode Pro peninjau dinonaktifkan</string>
-    <string name="settings_reviewer_enabled">Mode Pro peninjau diaktifkan</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="other">%1$d langkah lagi untuk mengaktifkan mode Pro peninjau</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="other">%1$d langkah lagi untuk menonaktifkan mode Pro peninjau</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron Aktif</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro Aktif</string>
     <string name="settings_banner_upgrade_pro">Tingkatkan ke LeanTorrent Pro</string>
     <string name="settings_banner_patron_desc">Semua ekstra Pro &amp; Patron terbuka (tema HUD, ikon kustom, batas kecepatan).</string>
-    <string name="settings_banner_pro_desc">Pro aktif. Tingkatkan ke Backer/Patron untuk tema HUD, ikon kustom &amp; batas kecepatan.</string>
+    <string name="settings_banner_pro_desc">Pro aktif. Tingkatkan ke Patron untuk tema HUD, ikon kustom &amp; batas kecepatan.</string>
     <string name="settings_banner_free_desc">Buka tema AMOLED #000000 murni, penjaga Khusus Wi-Fi, jeda baterai &amp; ekstra Patron.</string>
-    <string name="settings_banner_view_patron_tiers">Lihat Paket Backer / Patron</string>
+    <string name="settings_banner_view_patron_tiers">Lihat Paket Patron</string>
     <string name="settings_banner_choose_tier">Pilih Paket Dukungan</string>
     <string name="settings_section_pro_controls">Kontrol LeanTorrent Pro</string>
     <string name="settings_amoled_title">Hitam AMOLED (#000000)</string>

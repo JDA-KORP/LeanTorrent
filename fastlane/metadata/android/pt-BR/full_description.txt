@@ -1,0 +1,17 @@
+LeanTorrent é um cliente BitTorrent nativo e leve para Android, feito para transferências P2P confiáveis de grandes arquivos, distribuições Linux e projetos de código aberto, sem anúncios ou excesso em segundo plano.
+
+MOTOR NATIVO LIBTORRENT
+Com núcleo nativo libtorrent, o LeanTorrent gerencia links magnet e arquivos .torrent preservando bateria e armazenamento:
+• Adicione transferências por links magnet ou arquivos .torrent
+• Escolha arquivos específicos antes de iniciar o download
+• Modo sequencial e limites de velocidade configuráveis
+• Serviço em primeiro plano estável com velocidade em tempo real, ETA e pausa imediata
+
+PRIVACIDADE E CONTROLE DE REDE
+• Kill-switch de VPN pausa transferências automaticamente se a VPN cair
+• Regras opcionais para baixar apenas no Wi-Fi ou carregando
+• Suporte a listas de bloqueio IP (CIDR/P2P)
+• Criptografia de protocolo e controle de DHT/PEX
+
+SEM ANÚNCIOS. SEM TELEMETRIA. PRO COM PAGAMENTO ÚNICO.
+O LeanTorrent não exibe anúncios, não exige conta e não coleta dados. Transferências P2P essenciais são gratuitas e sem limite artificial de velocidade. Desbloqueie o Pro ou Patron com uma única compra, sem assinaturas.

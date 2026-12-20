@@ -13,13 +13,34 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val localPropertiesFile = rootProject.file("local.properties")
+val localProperties = Properties().apply {
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+val playLicenseKeyBase64: String = (
+    localProperties.getProperty("PLAY_LICENSE_KEY_BASE64")
+        ?: localProperties.getProperty("playLicenseKeyBase64")
+        ?: System.getenv("PLAY_LICENSE_KEY_BASE64")
+        ?: ""
+).trim()
+
 android {
     namespace = "com.iniquity.leantorrent"
+    ndkVersion = "28.0.13004108"
 
     defaultConfig {
         applicationId = "com.iniquity.leantorrent"
-        versionCode = 24
-        versionName = "1.3.1"
+        versionCode = 25
+        versionName = "1.3.2"
+
+        buildConfigField(
+            "String",
+            "PLAY_LICENSE_KEY_BASE64",
+            "\"${playLicenseKeyBase64.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        )
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -42,6 +63,9 @@ android {
 
     buildTypes {
         release {
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -49,6 +73,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -70,6 +97,18 @@ play {
     }
     track.set("internal")
     releaseStatus.set(ReleaseStatus.COMPLETED)
+}
+
+gradle.taskGraph.whenReady {
+    val isReleasePackageTask = allTasks.any { task ->
+        task.path == ":app:assembleRelease" || task.path == ":app:bundleRelease"
+    }
+    if (isReleasePackageTask && playLicenseKeyBase64.isBlank()) {
+        throw GradleException(
+            "PLAY_LICENSE_KEY_BASE64 is required for release builds. " +
+                "Set PLAY_LICENSE_KEY_BASE64 in local.properties or as an environment variable."
+        )
+    }
 }
 
 dependencies {

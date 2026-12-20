@@ -1,0 +1,1 @@
+Лёгкий BitTorrent-клиент с VPN kill-switch и без телеметрии.

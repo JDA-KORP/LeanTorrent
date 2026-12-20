@@ -1,0 +1,1 @@
+Rilis awal: mesin native libtorrent, dukungan magnet dan .torrent, VPN kill-switch, pemilihan file, dan tanpa telemetri.

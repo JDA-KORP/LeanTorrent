@@ -1,0 +1,1 @@
+Versión inicial: motor nativo libtorrent, soporte para enlaces magnet y .torrent, kill-switch de VPN y diseño sin telemetría.

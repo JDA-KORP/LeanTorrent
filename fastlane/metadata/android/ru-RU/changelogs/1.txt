@@ -1,0 +1,1 @@
+Первый выпуск: нативный движок libtorrent, поддержка magnet и .torrent, VPN kill-switch и работа без телеметрии.

@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ ->
-        TorrentForegroundService.start(this)
+        startServiceIfActiveTransfers()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,6 +96,13 @@ class MainActivity : ComponentActivity() {
             val isPro by BillingManager.isPro.collectAsStateWithLifecycle()
             val isPatron by BillingManager.isPatron.collectAsStateWithLifecycle()
             val hasResolvedPurchases by BillingManager.hasResolvedRealPurchasesFlow.collectAsStateWithLifecycle()
+
+            val hasActiveTransfers = torrents.any { !it.isPaused } && !isAllPaused
+            LaunchedEffect(hasActiveTransfers) {
+                if (hasActiveTransfers) {
+                    TorrentForegroundService.start(this@MainActivity)
+                }
+            }
 
             LaunchedEffect(isPatron, hasResolvedPurchases, settings.launcherIconId) {
                 if (!isPatron && hasResolvedPurchases && settings.launcherIconId != LauncherIconOption.DEFAULT.id) {
@@ -295,6 +302,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun startServiceIfActiveTransfers() {
+        val hasActive = TorrentEngine.torrents.value.any { !it.isPaused } &&
+            !TorrentEngine.isAllPaused.value
+        if (hasActive) {
+            TorrentForegroundService.start(this)
+        }
+    }
+
     private fun requestNotificationPermissionAndStartService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -302,12 +317,12 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (granted) {
-                TorrentForegroundService.start(this)
+                startServiceIfActiveTransfers()
             } else {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            TorrentForegroundService.start(this)
+            startServiceIfActiveTransfers()
         }
     }
 }

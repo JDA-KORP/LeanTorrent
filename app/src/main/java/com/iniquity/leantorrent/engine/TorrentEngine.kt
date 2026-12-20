@@ -119,6 +119,10 @@ object TorrentEngine {
     private val _isImportingBlocklist = MutableStateFlow(false)
     val isImportingBlocklist: StateFlow<Boolean> = _isImportingBlocklist.asStateFlow()
 
+    private var cachedIpFilter: ip_filter? = null
+    private var cachedIpFilterLastModified: Long = -1L
+    private var cachedIpFilterRuleCount: Int = 0
+
     private val alertListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(
             AlertType.ADD_TORRENT.swig(),
@@ -370,8 +374,15 @@ object TorrentEngine {
                 val settingsPack = buildSettingsPack(_settings.value)
                 sessionManager.addListener(alertListener)
                 sessionManager.start(SessionParams(settingsPack))
-                if (persisted.ipBlocklistEnabled && IpBlocklistManager.blocklistFile(appContext).exists()) {
+                val weeklyUpdateDue = persisted.ipBlocklistEnabled &&
+                    persisted.ipBlocklistAutoUpdateWeekly &&
+                    System.currentTimeMillis() - persisted.ipBlocklistLastUpdated >= WEEKLY_UPDATE_INTERVAL_MS
+                val blocklistFile = IpBlocklistManager.blocklistFile(appContext)
+                if (persisted.ipBlocklistEnabled && !weeklyUpdateDue && blocklistFile.exists()) {
                     val loaded = IpBlocklistManager.loadActiveFilter(appContext)
+                    cachedIpFilter = loaded.filter
+                    cachedIpFilterLastModified = blocklistFile.lastModified()
+                    cachedIpFilterRuleCount = loaded.ruleCount
                     sessionManager.swig()?.set_ip_filter(loaded.filter)
                     if (loaded.ruleCount != persisted.ipBlocklistRuleCount) {
                         _settings.value = _settings.value.copy(ipBlocklistRuleCount = loaded.ruleCount)
@@ -393,10 +404,7 @@ object TorrentEngine {
                         refreshTorrentsSnapshotInternal()
                     }
                 }
-                if (persisted.ipBlocklistEnabled &&
-                    persisted.ipBlocklistAutoUpdateWeekly &&
-                    System.currentTimeMillis() - persisted.ipBlocklistLastUpdated >= WEEKLY_UPDATE_INTERVAL_MS
-                ) {
+                if (weeklyUpdateDue) {
                     fetchIpBlocklistFromUrl(persisted.ipBlocklistUrl)
                 }
                 scope.launch {
@@ -1062,22 +1070,31 @@ object TorrentEngine {
                 _settings.update { it.copy(ipBlocklistEnabled = enabled) }
                 EnginePreferences.set(appContext, EnginePreferences.KEY_IP_BLOCKLIST_ENABLED, enabled)
                 if (enabled) {
-                    if (IpBlocklistManager.blocklistFile(appContext).exists()) {
-                        _isImportingBlocklist.value = true
-                        try {
-                            val loaded = IpBlocklistManager.loadActiveFilter(appContext)
-                            sessionManager.swig()?.set_ip_filter(loaded.filter)
-                            if (loaded.ruleCount != _settings.value.ipBlocklistRuleCount) {
-                                _settings.update { it.copy(ipBlocklistRuleCount = loaded.ruleCount) }
-                                EnginePreferences.setIpBlocklistMetadata(
-                                    appContext,
-                                    loaded.ruleCount,
-                                    _settings.value.ipBlocklistFileName,
-                                    _settings.value.ipBlocklistLastUpdated
-                                )
+                    val file = IpBlocklistManager.blocklistFile(appContext)
+                    if (file.exists()) {
+                        val existingFilter = cachedIpFilter
+                        if (existingFilter != null && file.lastModified() == cachedIpFilterLastModified) {
+                            sessionManager.swig()?.set_ip_filter(existingFilter)
+                        } else {
+                            _isImportingBlocklist.value = true
+                            try {
+                                val loaded = IpBlocklistManager.loadActiveFilter(appContext)
+                                cachedIpFilter = loaded.filter
+                                cachedIpFilterLastModified = file.lastModified()
+                                cachedIpFilterRuleCount = loaded.ruleCount
+                                sessionManager.swig()?.set_ip_filter(loaded.filter)
+                                if (loaded.ruleCount != _settings.value.ipBlocklistRuleCount) {
+                                    _settings.update { it.copy(ipBlocklistRuleCount = loaded.ruleCount) }
+                                    EnginePreferences.setIpBlocklistMetadata(
+                                        appContext,
+                                        loaded.ruleCount,
+                                        _settings.value.ipBlocklistFileName,
+                                        _settings.value.ipBlocklistLastUpdated
+                                    )
+                                }
+                            } finally {
+                                _isImportingBlocklist.value = false
                             }
-                        } finally {
-                            _isImportingBlocklist.value = false
                         }
                     }
                 } else {
@@ -1139,10 +1156,21 @@ object TorrentEngine {
                                     ipBlocklistFileName = result.fileName
                                 )
                             }
+                            cachedIpFilter = result.filter
+                            cachedIpFilterLastModified = IpBlocklistManager.blocklistFile(appContext).lastModified()
+                            cachedIpFilterRuleCount = result.ruleCount
                             sessionManager.swig()?.set_ip_filter(result.filter)
                         }
                         .onFailure { err ->
                             _lastError.value = err.message ?: "Failed to fetch IP blocklist"
+                            val localFile = IpBlocklistManager.blocklistFile(appContext)
+                            if (_settings.value.ipBlocklistEnabled && cachedIpFilter == null && localFile.exists()) {
+                                val loaded = IpBlocklistManager.loadActiveFilter(appContext)
+                                cachedIpFilter = loaded.filter
+                                cachedIpFilterLastModified = localFile.lastModified()
+                                cachedIpFilterRuleCount = loaded.ruleCount
+                                sessionManager.swig()?.set_ip_filter(loaded.filter)
+                            }
                         }
                 } finally {
                     _isImportingBlocklist.value = false
@@ -1179,6 +1207,9 @@ object TorrentEngine {
                                     ipBlocklistFileName = result.fileName
                                 )
                             }
+                            cachedIpFilter = result.filter
+                            cachedIpFilterLastModified = IpBlocklistManager.blocklistFile(appContext).lastModified()
+                            cachedIpFilterRuleCount = result.ruleCount
                             sessionManager.swig()?.set_ip_filter(result.filter)
                         }
                         .onFailure { err ->
@@ -1206,6 +1237,9 @@ object TorrentEngine {
                         ipBlocklistFileName = null
                     )
                 }
+                cachedIpFilter = null
+                cachedIpFilterLastModified = -1L
+                cachedIpFilterRuleCount = 0
                 sessionManager.swig()?.set_ip_filter(ip_filter())
             }
         }
@@ -1258,6 +1292,9 @@ object TorrentEngine {
             safExporter.clear()
             pendingResumeSaves.clear()
             videoPathCache.clear()
+            cachedIpFilter = null
+            cachedIpFilterLastModified = -1L
+            cachedIpFilterRuleCount = 0
             initStarted.set(false)
         }
     }

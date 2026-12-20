@@ -17,13 +17,12 @@ import com.iniquity.leantorrent.BuildConfig
 import com.iniquity.leantorrent.engine.EnginePreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class ProTier(
     val productId: String,
@@ -51,10 +50,8 @@ object BillingManager {
 
     const val PRO_PRODUCT_ID = "leantorrent_pro"
 
-    // Set your Google Play Console Base64-encoded RSA public key here for production builds.
-    private const val PLAY_LICENSE_KEY_BASE64 = ""
-    private const val MAX_RECONNECT_ATTEMPTS = 3
-    internal const val REVIEWER_PATRON_CODE = "PLAY_REVIEW_PATRON"
+    private val playLicenseKeyBase64: String
+        get() = BuildConfig.PLAY_LICENSE_KEY_BASE64
 
     @Volatile
     private var initialized = false
@@ -65,15 +62,11 @@ object BillingManager {
 
     private val _billingHasResolvedRealPurchasesFlow = MutableStateFlow(false)
 
-    private val _reviewerPatronUnlockedFlow = MutableStateFlow(false)
-    val reviewerPatronUnlockedFlow: StateFlow<Boolean> = _reviewerPatronUnlockedFlow.asStateFlow()
-
     private val _hasResolvedRealPurchasesFlow = MutableStateFlow(false)
     val hasResolvedRealPurchasesFlow: StateFlow<Boolean> = _hasResolvedRealPurchasesFlow.asStateFlow()
 
     private val entitlementLock = Any()
-    private var reconnectAttempts = 0
-    private var reconnectJob: Job? = null
+    private val isConnecting = AtomicBoolean(false)
 
     private val productDetailsMap = mutableMapOf<String, ProductDetails>()
     private val ownedProductIds = mutableSetOf<String>()
@@ -116,6 +109,7 @@ object BillingManager {
         appContext = context.applicationContext
         billingClient = BillingClient.newBuilder(appContext)
             .setListener(purchasesUpdatedListener)
+            .enableAutoServiceReconnection()
             .enablePendingPurchases(
                 PendingPurchasesParams.newBuilder()
                     .enableOneTimeProducts()
@@ -124,11 +118,6 @@ object BillingManager {
             .build()
         initialized = true
         billingScope.launch {
-            val unlocked = EnginePreferences.load(appContext).reviewerPatronUnlocked
-            synchronized(entitlementLock) {
-                _reviewerPatronUnlockedFlow.value = unlocked
-                syncEffectiveEntitlementsLocked()
-            }
             connectAndQuery()
         }
     }
@@ -173,42 +162,12 @@ object BillingManager {
         }
     }
 
-    fun unlockReviewerPatron(code: String): Boolean {
-        if (!code.trim().equals(REVIEWER_PATRON_CODE, ignoreCase = true)) {
-            return false
-        }
-        synchronized(entitlementLock) {
-            _reviewerPatronUnlockedFlow.value = true
-            syncEffectiveEntitlementsLocked()
-        }
-        if (initialized) {
-            billingScope.launch {
-                EnginePreferences.set(appContext, EnginePreferences.KEY_REVIEWER_PATRON_UNLOCKED, true)
-            }
-        }
-        return true
-    }
-
-    fun clearReviewerPatronUnlock() {
-        synchronized(entitlementLock) {
-            _reviewerPatronUnlockedFlow.value = false
-            syncEffectiveEntitlementsLocked()
-        }
-        if (initialized) {
-            billingScope.launch {
-                EnginePreferences.set(appContext, EnginePreferences.KEY_REVIEWER_PATRON_UNLOCKED, false)
-            }
-        }
-        recomputeEntitlements()
-    }
-
     internal fun resetForTest() {
         synchronized(entitlementLock) {
             ownedProductIds.clear()
             _billingHasResolvedRealPurchasesFlow.value = false
             _billingIsPro.value = false
             _billingIsPatron.value = false
-            _reviewerPatronUnlockedFlow.value = false
             syncEffectiveEntitlementsLocked()
         }
     }
@@ -234,45 +193,28 @@ object BillingManager {
     private fun connectAndQuery() {
         if (!initialized) return
         if (billingClient.isReady) {
-            reconnectAttempts = 0
-            queryProductDetails()
+            if (productDetailsMap.size < ProTier.entries.size) {
+                queryProductDetails()
+            }
             queryExistingPurchases()
             return
         }
+        if (!isConnecting.compareAndSet(false, true)) return
         billingClient.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(billingResult: BillingResult) {
+                isConnecting.set(false)
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    reconnectAttempts = 0
-                    reconnectJob?.cancel()
-                    queryProductDetails()
+                    if (productDetailsMap.size < ProTier.entries.size) {
+                        queryProductDetails()
+                    }
                     queryExistingPurchases()
-                } else if (
-                    billingResult.responseCode == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ||
-                    billingResult.responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
-                    billingResult.responseCode == BillingClient.BillingResponseCode.ERROR ||
-                    billingResult.responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR
-                ) {
-                    scheduleReconnect()
                 }
             }
 
             override fun onBillingServiceDisconnected() {
-                scheduleReconnect()
+                isConnecting.set(false)
             }
         })
-    }
-
-    private fun scheduleReconnect() {
-        if (!initialized || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
-        if (reconnectJob?.isActive == true) return
-        val attempt = reconnectAttempts++
-        val delayMs = 1000L shl attempt
-        reconnectJob = billingScope.launch {
-            delay(delayMs)
-            if (initialized && !billingClient.isReady) {
-                connectAndQuery()
-            }
-        }
     }
 
     private fun queryProductDetails() {
@@ -327,7 +269,7 @@ object BillingManager {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
 
         val validSignature = BillingSecurity.verifyPurchase(
-            base64PublicKey = PLAY_LICENSE_KEY_BASE64,
+            base64PublicKey = playLicenseKeyBase64,
             signedData = purchase.originalJson,
             signature = purchase.signature
         )
@@ -360,10 +302,9 @@ object BillingManager {
     }
 
     private fun syncEffectiveEntitlementsLocked() {
-        val reviewerUnlocked = _reviewerPatronUnlockedFlow.value
-        _hasResolvedRealPurchasesFlow.value = _billingHasResolvedRealPurchasesFlow.value || reviewerUnlocked
-        _isPro.value = _billingIsPro.value || reviewerUnlocked
-        _isPatron.value = _billingIsPatron.value || reviewerUnlocked
+        _hasResolvedRealPurchasesFlow.value = _billingHasResolvedRealPurchasesFlow.value
+        _isPro.value = _billingIsPro.value
+        _isPatron.value = _billingIsPatron.value
     }
 
     private fun recomputeEntitlements() {

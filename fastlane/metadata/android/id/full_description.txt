@@ -1,0 +1,17 @@
+LeanTorrent adalah klien BitTorrent native yang ringan untuk Android, dirancang untuk transfer P2P file besar, distribusi Linux, dan rilis sumber terbuka tanpa iklan atau beban latar belakang.
+
+MESIN NATIVE LIBTORRENT
+Didukung inti native libtorrent untuk mengelola tautan magnet dan file .torrent secara efisien:
+• Tambah transfer dari tautan magnet atau file .torrent
+• Pilih file tertentu sebelum unduhan dimulai
+• Mode unduhan berurutan dan batas kecepatan fleksibel
+• Layanan latar depan stabil dengan kecepatan langsung, ETA, dan jeda instan
+
+PRIVASI & KEAMANAN JARINGAN
+• VPN kill-switch otomatis menjeda transfer saat VPN terputus
+• Opsi unduh khusus Wi-Fi dan saat mengisi daya
+• Dukungan daftar blokir IP CIDR/P2P
+• Enkripsi protokol serta kontrol DHT/PEX
+
+TANPA IKLAN. TANPA TELEMETRI. PRO SEKALI BAYAR.
+LeanTorrent tidak menampilkan iklan, tidak butuh akun, dan tidak mengumpulkan data. Transfer P2P inti gratis tanpa batas kecepatan buatan. Buka Pro atau Patron dengan satu kali pembelian tanpa langganan.

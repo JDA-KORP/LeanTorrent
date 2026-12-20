@@ -1,0 +1,1 @@
+Cliente BitTorrent leve com kill-switch de VPN e zero rastreamento.

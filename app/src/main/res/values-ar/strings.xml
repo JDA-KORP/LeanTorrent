@@ -43,11 +43,9 @@
     <string name="billing_dialog_title">دعم LeanTorrent</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">مدير وماسح الملفات المحلي، AMOLED #000000، حماية Wi-Fi فقط والبطارية</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">كل مزايا Pro + إنشاء ملفات .torrent، شارة PATRON، 4 سمات HUD، 4 أيقونات وحدود سرعة لكل تورنت</string>
-    <string name="billing_tier_supporter">داعم</string>
     <string name="billing_tier_standard_pro">Pro القياسي</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">يفتح Pro + إضافات Patron</string>
     <string name="billing_unlocks_pro">يفتح LeanTorrent Pro</string>
@@ -250,31 +248,13 @@
     <string name="settings_auto_skip_junk_subtitle">إلغاء تحديد .exe و.url و*sample* تلقائيًا</string>
     <string name="settings_auto_sort_title">فرز التنزيلات المكتملة تلقائيًا</string>
     <string name="settings_auto_sort_subtitle">فرز إلى فيديو أو صوت أو ألعاب أو كتب أو أخرى</string>
-    <string name="settings_reviewer_disabled">تم تعطيل وضع Pro للمراجع</string>
-    <string name="settings_reviewer_enabled">تم تفعيل وضع Pro للمراجع</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="zero">تبقّى %1$d خطوة لتفعيل وضع Pro للمراجع</item>
-        <item quantity="one">تبقّت خطوة واحدة (%1$d) لتفعيل وضع Pro للمراجع</item>
-        <item quantity="two">تبقّت خطوتان (%1$d) لتفعيل وضع Pro للمراجع</item>
-        <item quantity="few">تبقّت %1$d خطوات لتفعيل وضع Pro للمراجع</item>
-        <item quantity="many">تبقّى %1$d خطوة لتفعيل وضع Pro للمراجع</item>
-        <item quantity="other">تبقّى %1$d خطوة لتفعيل وضع Pro للمراجع</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="zero">تبقّى %1$d خطوة لتعطيل وضع Pro للمراجع</item>
-        <item quantity="one">تبقّت خطوة واحدة (%1$d) لتعطيل وضع Pro للمراجع</item>
-        <item quantity="two">تبقّت خطوتان (%1$d) لتعطيل وضع Pro للمراجع</item>
-        <item quantity="few">تبقّت %1$d خطوات لتعطيل وضع Pro للمراجع</item>
-        <item quantity="many">تبقّى %1$d خطوة لتعطيل وضع Pro للمراجع</item>
-        <item quantity="other">تبقّى %1$d خطوة لتعطيل وضع Pro للمراجع</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron نشط</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro نشط</string>
     <string name="settings_banner_upgrade_pro">الترقية إلى LeanTorrent Pro</string>
     <string name="settings_banner_patron_desc">جميع إضافات Pro وPatron مفتوحة (سمات HUD، أيقونات مخصصة، حدود السرعة).</string>
-    <string name="settings_banner_pro_desc">Pro نشط. قم بالترقية إلى Backer/Patron لسمات HUD والأيقونات وحدود السرعة.</string>
+    <string name="settings_banner_pro_desc">Pro نشط. قم بالترقية إلى Patron لسمات HUD والأيقونات وحدود السرعة.</string>
     <string name="settings_banner_free_desc">افتح سمة AMOLED #000000 الخالصة، حماية Wi-Fi فقط، إيقاف البطارية وإضافات Patron.</string>
-    <string name="settings_banner_view_patron_tiers">عرض مستويات Backer / Patron</string>
+    <string name="settings_banner_view_patron_tiers">عرض مستويات Patron</string>
     <string name="settings_banner_choose_tier">اختيار مستوى الدعم</string>
     <string name="settings_section_pro_controls">عناصر تحكم LeanTorrent Pro</string>
     <string name="settings_amoled_title">أسود AMOLED (#000000)</string>

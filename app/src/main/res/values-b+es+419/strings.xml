@@ -40,11 +40,9 @@
     <string name="billing_dialog_title">Apoyar a LeanTorrent</string>
     <string name="billing_pro_summary_label">Pro</string>
     <string name="billing_pro_summary_desc">Gestor y escáner de archivos local, AMOLED #000000, solo Wi-Fi y protección de batería</string>
-    <string name="billing_patron_summary_label">Backer / Patron</string>
+    <string name="billing_patron_summary_label">Patron</string>
     <string name="billing_patron_summary_desc">Todo Pro + crear archivos .torrent, insignia PATRON, 4 temas HUD, 4 iconos y límites por torrent</string>
-    <string name="billing_tier_supporter">Colaborador</string>
     <string name="billing_tier_standard_pro">Pro estándar</string>
-    <string name="billing_tier_backer">Backer</string>
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Desbloquea Pro + extras Patron</string>
     <string name="billing_unlocks_pro">Desbloquea LeanTorrent Pro</string>
@@ -223,25 +221,13 @@
     <string name="settings_auto_skip_junk_subtitle">Desmarcar .exe, .url y *sample* automáticamente</string>
     <string name="settings_auto_sort_title">Ordenar descargas completadas</string>
     <string name="settings_auto_sort_subtitle">Ordenar en Vídeo, Audio, Juegos, Libros u Otros</string>
-    <string name="settings_reviewer_disabled">Modo Pro de revisor desactivado</string>
-    <string name="settings_reviewer_enabled">Modo Pro de revisor activado</string>
-    <plurals name="settings_reviewer_steps_enable">
-        <item quantity="one">Falta %1$d paso para activar el modo Pro de revisor</item>
-        <item quantity="many">Faltan %1$d pasos para activar el modo Pro de revisor</item>
-        <item quantity="other">Faltan %1$d pasos para activar el modo Pro de revisor</item>
-    </plurals>
-    <plurals name="settings_reviewer_steps_disable">
-        <item quantity="one">Falta %1$d paso para desactivar el modo Pro de revisor</item>
-        <item quantity="many">Faltan %1$d pasos para desactivar el modo Pro de revisor</item>
-        <item quantity="other">Faltan %1$d pasos para desactivar el modo Pro de revisor</item>
-    </plurals>
     <string name="settings_banner_patron_active">LeanTorrent Patron activo</string>
     <string name="settings_banner_pro_active">LeanTorrent Pro activo</string>
     <string name="settings_banner_upgrade_pro">Mejorar a LeanTorrent Pro</string>
     <string name="settings_banner_patron_desc">Todos los extras Pro y Patron desbloqueados (temas HUD, iconos personalizados, límites de velocidad).</string>
-    <string name="settings_banner_pro_desc">Pro activo. Mejora a Backer/Patron para temas HUD, iconos personalizados y límites de velocidad.</string>
+    <string name="settings_banner_pro_desc">Pro activo. Mejora a Patron para temas HUD, iconos personalizados y límites de velocidad.</string>
     <string name="settings_banner_free_desc">Desbloquea tema AMOLED #000000 puro, protección solo Wi-Fi, pausa por batería y extras Patron.</string>
-    <string name="settings_banner_view_patron_tiers">Ver niveles Backer / Patron</string>
+    <string name="settings_banner_view_patron_tiers">Ver niveles Patron</string>
     <string name="settings_banner_choose_tier">Elegir nivel de apoyo</string>
     <string name="settings_section_pro_controls">Controles LeanTorrent Pro</string>
     <string name="settings_amoled_title">Negro AMOLED (#000000)</string>

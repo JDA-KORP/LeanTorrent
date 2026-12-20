@@ -1,0 +1,17 @@
+LeanTorrent is a native, lightweight BitTorrent client built for Android users who need reliable peer-to-peer transfers for large datasets, Linux distributions, and open-source releases without ads or background bloat.
+
+NATIVE LIBTORRENT ENGINE
+Powered by a native libtorrent core, LeanTorrent manages magnet links and .torrent files efficiently while respecting your battery and storage:
+• Add transfers via magnet URIs, .torrent files, or clipboard detection
+• Select specific files before starting a download
+• Sequential download mode and fine-grained speed limits
+• Background foreground service with live transfer rates, ETA, and instant pause/resume
+
+NETWORK PRIVACY & SAFETY
+• Built-in VPN kill-switch pauses transfers automatically if your VPN disconnects
+• Optional Wi-Fi-only and charging-only transfer rules
+• Custom CIDR/P2P IP blocklist support
+• Protocol encryption and DHT/PEX controls
+
+ZERO ADS. ZERO TELEMETRY. ONE-TIME PRO.
+LeanTorrent collects no analytics, requires no accounts, and displays zero ads. Core P2P transfers are free with no artificial speed caps. Upgrade once to Pro or Patron for unlimited concurrent queues, automated blocklist updates, and advanced power-user controls—no subscriptions.

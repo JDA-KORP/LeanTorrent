@@ -1,0 +1,177 @@
+{
+  "en-US": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "Fast Native BitTorrent Engine",
+        "subline": "Live download speeds, ETA & clean progress tracking"
+      },
+      {
+        "headline": "Selective File Downloads",
+        "subline": "Inspect torrent contents and pick only the files you need"
+      },
+      {
+        "headline": "VPN Kill-Switch & Guards",
+        "subline": "Pause automatically if VPN drops, on mobile data, or low battery"
+      },
+      {
+        "headline": "Smart Storage & Auto-Sort",
+        "subline": "Export to any folder via SAF with clean download rules"
+      },
+      {
+        "headline": "Zero Ads. Zero Telemetry.",
+        "subline": "Lightweight dark-first client built for speed and privacy"
+      }
+    ]
+  },
+  "pt-BR": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "Motor BitTorrent Nativo",
+        "subline": "Velocidade ao vivo, tempo restante e progresso claro"
+      },
+      {
+        "headline": "Seleção de Arquivos",
+        "subline": "Veja o conteúdo do torrent e baixe só o que precisa"
+      },
+      {
+        "headline": "Kill-Switch de VPN e Proteções",
+        "subline": "Pausa automática sem VPN, em dados móveis ou bateria fraca"
+      },
+      {
+        "headline": "Armazenamento e Organização",
+        "subline": "Exporte para qualquer pasta via SAF com regras limpas"
+      },
+      {
+        "headline": "Sem Anúncios. Sem Telemetria.",
+        "subline": "Cliente leve e escuro feito para velocidade e privacidade"
+      }
+    ]
+  },
+  "es-419": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "Motor BitTorrent Nativo",
+        "subline": "Velocidad en vivo, tiempo restante y progreso claro"
+      },
+      {
+        "headline": "Descarga Selectiva de Archivos",
+        "subline": "Explora el torrent y elige solo los archivos que necesitas"
+      },
+      {
+        "headline": "Kill-Switch VPN y Controles",
+        "subline": "Pausa automática si cae la VPN, en datos móviles o poca batería"
+      },
+      {
+        "headline": "Almacenamiento y Orden Automático",
+        "subline": "Exporta a cualquier carpeta por SAF con reglas limpias"
+      },
+      {
+        "headline": "Sin Anuncios. Sin Telemetría.",
+        "subline": "Cliente ligero en modo oscuro diseñado para privacidad"
+      }
+    ]
+  },
+  "id": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "Mesin BitTorrent Native Cepat",
+        "subline": "Kecepatan unduh langsung, ETA & progres bersih"
+      },
+      {
+        "headline": "Pilih File Secara Selektif",
+        "subline": "Lihat isi torrent dan unduh hanya file yang diperlukan"
+      },
+      {
+        "headline": "VPN Kill-Switch & Penjaga",
+        "subline": "Jeda otomatis saat VPN putus, data seluler, atau baterai lemah"
+      },
+      {
+        "headline": "Penyimpanan & Sortir Otomatis",
+        "subline": "Ekspor ke folder mana pun via SAF dengan aturan rapi"
+      },
+      {
+        "headline": "Tanpa Iklan. Tanpa Telemetri.",
+        "subline": "Klien gelap ringan untuk kecepatan dan privasi penuh"
+      }
+    ]
+  },
+  "hi-IN": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "तेज़ नेटिव BitTorrent इंजन",
+        "subline": "लाइव डाउनलोड स्पीड, समय और स्पष्ट प्रगति ट्रैकिंग"
+      },
+      {
+        "headline": "चुनिंदा फ़ाइलें डाउनलोड करें",
+        "subline": "टोरेंट की सामग्री देखें और केवल ज़रूरी फ़ाइलें चुनें"
+      },
+      {
+        "headline": "VPN किल-स्विच और सुरक्षा",
+        "subline": "VPN हटने, मोबाइल डेटा या कम बैटरी पर ऑटो-पॉज़"
+      },
+      {
+        "headline": "स्मार्ट स्टोरेज और ऑटो-सॉर्ट",
+        "subline": "SAF के साथ किसी भी फ़ोल्डर में साफ एक्सपोर्ट"
+      },
+      {
+        "headline": "बिना विज्ञापन। बिना टेलीमेट्री।",
+        "subline": "गति और गोपनीयता के लिए बना हल्का डार्क क्लाइंट"
+      }
+    ]
+  },
+  "ru-RU": {
+    "rtl": false,
+    "slides": [
+      {
+        "headline": "Быстрый BitTorrent-движок",
+        "subline": "Скорость загрузки, время и чистый индикатор прогресса"
+      },
+      {
+        "headline": "Выборочная загрузка файлов",
+        "subline": "Смотрите содержимое торрента и качайте только нужное"
+      },
+      {
+        "headline": "VPN Kill-Switch и защита",
+        "subline": "Автопауза при обрыве VPN, мобильной сети или низком заряде"
+      },
+      {
+        "headline": "Хранилище и автосортировка",
+        "subline": "Экспорт в любую папку через SAF и удобные правила"
+      },
+      {
+        "headline": "Без рекламы и телеметрии",
+        "subline": "Лёгкий тёмный клиент для скорости и приватности"
+      }
+    ]
+  },
+  "ar": {
+    "rtl": true,
+    "slides": [
+      {
+        "headline": "محرك BitTorrent سريع وخفيف",
+        "subline": "سرعة التنزيل المباشرة والوقت المتبقي وتقدم واضح"
+      },
+      {
+        "headline": "تنزيل انتقائي للملفات",
+        "subline": "استعرض محتوى التورنت واختر الملفات التي تحتاجها فقط"
+      },
+      {
+        "headline": "مفتاح قطع VPN وحماية الشبكة",
+        "subline": "إيقاف تلقائي عند انقطاع VPN أو بيانات الجوال أو ضعف البطارية"
+      },
+      {
+        "headline": "التخزين والفرز التلقائي",
+        "subline": "تصدير إلى أي مجلد عبر SAF بقواعد تنظيم واضحة"
+      },
+      {
+        "headline": "بدون إعلانات. بدون تتبع.",
+        "subline": "عميل داكن خفيف مصمم للسرعة والخصوصية الكاملة"
+      }
+    ]
+  }
+}
