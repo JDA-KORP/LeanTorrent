@@ -90,6 +90,8 @@ object TorrentEngine {
     private lateinit var defaultSaveDir: File
     private lateinit var resumeDir: File
     private var tickerJob: Job? = null
+    private var proCollectorJob: Job? = null
+    private var patronCollectorJob: Job? = null
 
     private val _torrents = MutableStateFlow<List<TorrentStatusItem>>(emptyList())
     val torrents: StateFlow<List<TorrentStatusItem>> = _torrents.asStateFlow()
@@ -143,43 +145,51 @@ object TorrentEngine {
                 is AddTorrentAlert -> {
                     val handle = alert.handle()
                     if (handle != null && handle.isValid) {
-                        val key = handle.infoHash().toHex().lowercase()
-                        trackedHashes.add(key)
-                        if (handle.status().hasMetadata()) {
-                            applyJunkFileFilter(handle)
-                            requestSaveResumeData(handle)
-                        }
-                        scope.launch {
-                            engineMutex.withLock {
-                                val validHandle = findHandle(key)
-                                if (validHandle != null && validHandle.isValid) {
-                                    if (!BillingManager.isPatron.value &&
-                                        BillingManager.hasResolvedRealPurchasesFlow.value &&
-                                        (validHandle.downloadLimit != 0 || validHandle.uploadLimit != 0)
-                                    ) {
-                                        validHandle.setDownloadLimit(0)
-                                        validHandle.setUploadLimit(0)
-                                        requestSaveResumeData(validHandle)
-                                    }
-                                    if (_isAllPaused.value || manuallyPausedHashes.contains(key)) {
-                                        manuallyPausedHashes.add(key)
-                                        guardPausedHashes.remove(key)
-                                        validHandle.unsetFlags(TorrentFlags.AUTO_MANAGED)
-                                        validHandle.setFlags(TorrentFlags.PAUSED)
-                                        validHandle.pause()
-                                        requestSaveResumeData(validHandle)
-                                        persistPauseStateNow()
-                                    } else if (isGuardBlockedLocked()) {
-                                        guardPausedHashes.add(key)
-                                        validHandle.unsetFlags(TorrentFlags.AUTO_MANAGED)
-                                        validHandle.setFlags(TorrentFlags.PAUSED)
-                                        validHandle.pause()
-                                        requestSaveResumeData(validHandle)
-                                        persistPauseStateNow()
-                                    }
-                                }
-                                evaluateGuardsLocked()
+                        val key = runCatching { handle.infoHash().toHex().lowercase() }.getOrNull()
+                        if (key != null) {
+                            trackedHashes.add(key)
+                            val hasMeta = runCatching { handle.isValid && handle.status().hasMetadata() }
+                                .getOrDefault(false)
+                            if (hasMeta) {
+                                applyJunkFileFilter(handle)
+                                requestSaveResumeData(handle)
                             }
+                            scope.launch {
+                                engineMutex.withLock {
+                                    val validHandle = findHandle(key)
+                                    if (validHandle != null && validHandle.isValid) {
+                                        runCatching {
+                                            if (!BillingManager.isPatron.value &&
+                                                BillingManager.hasResolvedRealPurchasesFlow.value &&
+                                                (validHandle.downloadLimit != 0 || validHandle.uploadLimit != 0)
+                                            ) {
+                                                validHandle.setDownloadLimit(0)
+                                                validHandle.setUploadLimit(0)
+                                                requestSaveResumeData(validHandle)
+                                            }
+                                            if (_isAllPaused.value || manuallyPausedHashes.contains(key)) {
+                                                manuallyPausedHashes.add(key)
+                                                guardPausedHashes.remove(key)
+                                                validHandle.unsetFlags(TorrentFlags.AUTO_MANAGED)
+                                                validHandle.setFlags(TorrentFlags.PAUSED)
+                                                validHandle.pause()
+                                                requestSaveResumeData(validHandle)
+                                                persistPauseStateNow()
+                                            } else if (isGuardBlockedLocked()) {
+                                                guardPausedHashes.add(key)
+                                                validHandle.unsetFlags(TorrentFlags.AUTO_MANAGED)
+                                                validHandle.setFlags(TorrentFlags.PAUSED)
+                                                validHandle.pause()
+                                                requestSaveResumeData(validHandle)
+                                                persistPauseStateNow()
+                                            }
+                                        }
+                                    }
+                                    evaluateGuardsLocked()
+                                }
+                            }
+                        } else {
+                            evaluateGuardsAsync()
                         }
                     } else {
                         evaluateGuardsAsync()
@@ -203,18 +213,27 @@ object TorrentEngine {
                     val handle = alert.handle()
                     val params = alert.params()
                     if (handle != null && handle.isValid && params != null) {
-                        val key = handle.infoHash().toHex().lowercase()
-                        pendingResumeSaves.remove(key)
-                        val bytes = AddTorrentParams.writeResumeDataBuf(params)
-                        scope.launch(resumeWriteDispatcher) {
-                            if (trackedHashes.contains(key)) {
-                                writeResumeFile(key, bytes)
+                        val key = runCatching { handle.infoHash().toHex().lowercase() }.getOrNull()
+                        if (key != null) {
+                            val bytes = runCatching { AddTorrentParams.writeResumeDataBuf(params) }.getOrNull()
+                            if (bytes != null) {
+                                scope.launch(resumeWriteDispatcher) {
+                                    try {
+                                        if (trackedHashes.contains(key)) {
+                                            writeResumeFile(key, bytes)
+                                        }
+                                    } finally {
+                                        pendingResumeSaves.remove(key)
+                                    }
+                                }
+                            } else {
+                                pendingResumeSaves.remove(key)
                             }
                         }
                     }
                 }
                 is SaveResumeDataFailedAlert -> {
-                    val hash = alert.handle()?.infoHash()?.toHex()?.lowercase()
+                    val hash = runCatching { alert.handle()?.infoHash()?.toHex()?.lowercase() }.getOrNull()
                     if (hash != null) {
                         pendingResumeSaves.remove(hash)
                     }
@@ -222,38 +241,40 @@ object TorrentEngine {
                 is TorrentFinishedAlert -> {
                     val handle = alert.handle()
                     if (handle != null && handle.isValid) {
-                        val hash = handle.infoHash().toHex().lowercase()
-                        val savePath = handle.savePath()
-                        val info = handle.torrentFile()
-                        val priorities = runCatching { handle.filePriorities() }.getOrNull()
-                        var moveDispatched = false
-                        if (_settings.value.autoSortCompleted && info != null) {
-                            val category = TorrentClassifier.classify(info, handle)
-                            val targetDir = File(defaultSaveDir, category.folderName)
-                            val currentDir = if (savePath.isNotBlank()) File(savePath) else null
-                            if (currentDir == null || currentDir.absolutePath != targetDir.absolutePath) {
-                                val payloadName = info.name()
-                                val destCollision = payloadName.isNotBlank() && File(targetDir, payloadName).exists()
-                                if (destCollision) {
-                                    _lastError.value =
-                                        "Auto-sort skipped: \"$payloadName\" already exists in ${category.folderName}"
-                                    if (savePath.isNotBlank()) {
-                                        exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
+                        runCatching {
+                            val hash = handle.infoHash().toHex().lowercase()
+                            val savePath = handle.savePath()
+                            val info = handle.torrentFile()
+                            val priorities = runCatching { handle.filePriorities() }.getOrNull()
+                            var moveDispatched = false
+                            if (_settings.value.autoSortCompleted && info != null) {
+                                val category = TorrentClassifier.classify(info, handle)
+                                val targetDir = File(defaultSaveDir, category.folderName)
+                                val currentDir = if (savePath.isNotBlank()) File(savePath) else null
+                                if (currentDir == null || currentDir.absolutePath != targetDir.absolutePath) {
+                                    val payloadName = info.name()
+                                    val destCollision = payloadName.isNotBlank() && File(targetDir, payloadName).exists()
+                                    if (destCollision) {
+                                        _lastError.value =
+                                            "Auto-sort skipped: \"$payloadName\" already exists in ${category.folderName}"
+                                        if (savePath.isNotBlank()) {
+                                            exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
+                                        }
+                                    } else {
+                                        targetDir.mkdirs()
+                                        safExporter.setPendingCategory(hash, category)
+                                        handle.moveStorage(targetDir.absolutePath)
+                                        moveDispatched = true
                                     }
-                                } else {
-                                    targetDir.mkdirs()
-                                    safExporter.setPendingCategory(hash, category)
-                                    handle.moveStorage(targetDir.absolutePath)
-                                    moveDispatched = true
+                                } else if (savePath.isNotBlank()) {
+                                    exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
                                 }
-                            } else if (savePath.isNotBlank()) {
-                                exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
+                            } else if (savePath.isNotBlank() && info != null) {
+                                exportToSafIfConfigured(hash, File(savePath), info, priorities, null)
                             }
-                        } else if (savePath.isNotBlank() && info != null) {
-                            exportToSafIfConfigured(hash, File(savePath), info, priorities, null)
-                        }
-                        if (!moveDispatched) {
-                            requestSaveResumeData(handle)
+                            if (!moveDispatched) {
+                                requestSaveResumeData(handle)
+                            }
                         }
                     }
                     refreshTorrentsSnapshot()
@@ -261,14 +282,16 @@ object TorrentEngine {
                 is StorageMovedAlert -> {
                     val handle = alert.handle()
                     if (handle != null && handle.isValid) {
-                        val hash = handle.infoHash().toHex().lowercase()
-                        val category = safExporter.removePendingCategory(hash)
-                        requestSaveResumeData(handle)
-                        val movedPath = alert.storagePath()
-                        val info = handle.torrentFile()
-                        val priorities = runCatching { handle.filePriorities() }.getOrNull()
-                        if (movedPath.isNotBlank() && info != null) {
-                            exportToSafIfConfigured(hash, File(movedPath), info, priorities, category)
+                        runCatching {
+                            val hash = handle.infoHash().toHex().lowercase()
+                            val category = safExporter.removePendingCategory(hash)
+                            requestSaveResumeData(handle)
+                            val movedPath = alert.storagePath()
+                            val info = handle.torrentFile()
+                            val priorities = runCatching { handle.filePriorities() }.getOrNull()
+                            if (movedPath.isNotBlank() && info != null) {
+                                exportToSafIfConfigured(hash, File(movedPath), info, priorities, category)
+                            }
                         }
                     }
                     refreshTorrentsSnapshot()
@@ -276,13 +299,15 @@ object TorrentEngine {
                 is StorageMovedFailedAlert -> {
                     val handle = alert.handle()
                     if (handle != null && handle.isValid) {
-                        val hash = handle.infoHash().toHex().lowercase()
-                        val category = safExporter.removePendingCategory(hash)
-                        val savePath = handle.savePath()
-                        val info = handle.torrentFile()
-                        val priorities = runCatching { handle.filePriorities() }.getOrNull()
-                        if (savePath.isNotBlank() && info != null) {
-                            exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
+                        runCatching {
+                            val hash = handle.infoHash().toHex().lowercase()
+                            val category = safExporter.removePendingCategory(hash)
+                            val savePath = handle.savePath()
+                            val info = handle.torrentFile()
+                            val priorities = runCatching { handle.filePriorities() }.getOrNull()
+                            if (savePath.isNotBlank() && info != null) {
+                                exportToSafIfConfigured(hash, File(savePath), info, priorities, category)
+                            }
                         }
                     }
                     _lastError.value = alert.error()?.message ?: "Failed to move completed torrent"
@@ -380,9 +405,7 @@ object TorrentEngine {
                 val blocklistFile = IpBlocklistManager.blocklistFile(appContext)
                 if (persisted.ipBlocklistEnabled && !weeklyUpdateDue && blocklistFile.exists()) {
                     val loaded = IpBlocklistManager.loadActiveFilter(appContext)
-                    cachedIpFilter = loaded.filter
-                    cachedIpFilterLastModified = blocklistFile.lastModified()
-                    cachedIpFilterRuleCount = loaded.ruleCount
+                    replaceCachedIpFilter(loaded.filter, blocklistFile.lastModified(), loaded.ruleCount)
                     sessionManager.swig()?.set_ip_filter(loaded.filter)
                     if (loaded.ruleCount != persisted.ipBlocklistRuleCount) {
                         _settings.value = _settings.value.copy(ipBlocklistRuleCount = loaded.ruleCount)
@@ -407,12 +430,14 @@ object TorrentEngine {
                 if (weeklyUpdateDue) {
                     fetchIpBlocklistFromUrl(persisted.ipBlocklistUrl)
                 }
-                scope.launch {
+                proCollectorJob?.cancel()
+                proCollectorJob = scope.launch {
                     BillingManager.isPro.collect {
                         evaluateGuards()
                     }
                 }
-                scope.launch {
+                patronCollectorJob?.cancel()
+                patronCollectorJob = scope.launch {
                     combine(
                         BillingManager.isPatron,
                         BillingManager.hasResolvedRealPurchasesFlow
@@ -444,11 +469,12 @@ object TorrentEngine {
             EncLevelType.RC4 -> settings_pack.enc_level.pe_rc4.swigValue()
             EncLevelType.PLAINTEXT -> settings_pack.enc_level.pe_plaintext.swigValue()
         }
+        val allowPortMapping = !settings.vpnOnly && settings.outgoingInterfaces.isBlank()
         return SettingsPack().apply {
             setBoolean(settings_pack.bool_types.enable_dht.swigValue(), settings.dhtEnabled)
             setBoolean(settings_pack.bool_types.enable_lsd.swigValue(), settings.lsdEnabled)
-            setBoolean(settings_pack.bool_types.enable_upnp.swigValue(), true)
-            setBoolean(settings_pack.bool_types.enable_natpmp.swigValue(), true)
+            setBoolean(settings_pack.bool_types.enable_upnp.swigValue(), allowPortMapping)
+            setBoolean(settings_pack.bool_types.enable_natpmp.swigValue(), allowPortMapping)
             downloadRateLimit(TorrentEngineHelpers.clampRateLimitBytesPerSec(settings.globalDownloadLimitKBps))
             uploadRateLimit(TorrentEngineHelpers.clampRateLimitBytesPerSec(settings.globalUploadLimitKBps))
             setInteger(settings_pack.int_types.out_enc_policy.swigValue(), encPolicy)
@@ -624,13 +650,31 @@ object TorrentEngine {
 
     private suspend fun resumeTorrentInternal(infoHash: String, handle: TorrentHandle) {
         val key = infoHash.lowercase()
-        guardPausedHashes.remove(key)
         manuallyPausedHashes.remove(key)
-        handle.setFlags(TorrentFlags.AUTO_MANAGED)
-        handle.unsetFlags(TorrentFlags.PAUSED)
-        handle.resume()
-        requestSaveResumeData(handle)
         _isAllPaused.value = false
+        if (isGuardBlockedLocked()) {
+            guardPausedHashes.add(key)
+            if (handle.isValid) {
+                runCatching {
+                    handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
+                    handle.setFlags(TorrentFlags.PAUSED)
+                    handle.pause()
+                    requestSaveResumeData(handle)
+                }
+            }
+            evaluateGuardsLocked()
+            persistPauseStateNow()
+            return
+        }
+        guardPausedHashes.remove(key)
+        if (handle.isValid) {
+            runCatching {
+                handle.setFlags(TorrentFlags.AUTO_MANAGED)
+                handle.unsetFlags(TorrentFlags.PAUSED)
+                handle.resume()
+                requestSaveResumeData(handle)
+            }
+        }
         evaluateGuardsLocked()
         persistPauseStateNow()
     }
@@ -685,18 +729,38 @@ object TorrentEngine {
     }
 
     private suspend fun resumeAllLocked() {
-        guardPausedHashes.clear()
         manuallyPausedHashes.clear()
+        _isAllPaused.value = false
+        if (isGuardBlockedLocked()) {
+            for (hash in trackedHashes) {
+                val key = hash.lowercase()
+                guardPausedHashes.add(key)
+                val handle = findHandle(hash) ?: continue
+                if (handle.isValid) {
+                    runCatching {
+                        handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
+                        handle.setFlags(TorrentFlags.PAUSED)
+                        handle.pause()
+                        requestSaveResumeData(handle)
+                    }
+                }
+            }
+            evaluateGuardsLocked()
+            persistPauseStateNow()
+            return
+        }
+        guardPausedHashes.clear()
         for (hash in trackedHashes) {
             val handle = findHandle(hash) ?: continue
             if (handle.isValid) {
-                handle.setFlags(TorrentFlags.AUTO_MANAGED)
-                handle.unsetFlags(TorrentFlags.PAUSED)
-                handle.resume()
-                requestSaveResumeData(handle)
+                runCatching {
+                    handle.setFlags(TorrentFlags.AUTO_MANAGED)
+                    handle.unsetFlags(TorrentFlags.PAUSED)
+                    handle.resume()
+                    requestSaveResumeData(handle)
+                }
             }
         }
-        _isAllPaused.value = false
         evaluateGuardsLocked()
         persistPauseStateNow()
     }
@@ -784,20 +848,22 @@ object TorrentEngine {
         for (hash in trackedHashes) {
             val handle = findHandle(hash) ?: continue
             if (!handle.isValid) continue
-            val savePath = runCatching { handle.savePath() }.getOrNull().orEmpty()
-            if (savePath.isBlank()) continue
-            val ti = runCatching { handle.torrentFile() }.getOrNull() ?: continue
-            val files = ti.files()
-            for (i in 0 until files.numFiles()) {
-                val rel = files.filePath(i)
-                if (rel.isNullOrBlank()) continue
-                val file = File(savePath, rel)
-                protected.add(runCatching { file.canonicalPath }.getOrElse { file.absolutePath })
-                if (rel.contains('/')) {
-                    val rootFolder = File(savePath, rel.substringBefore('/'))
-                    protected.add(
-                        runCatching { rootFolder.canonicalPath }.getOrElse { rootFolder.absolutePath }
-                    )
+            runCatching {
+                val savePath = handle.savePath().orEmpty()
+                if (savePath.isBlank()) return@runCatching
+                val ti = handle.torrentFile() ?: return@runCatching
+                val files = ti.files()
+                for (i in 0 until files.numFiles()) {
+                    val rel = files.filePath(i)
+                    if (rel.isNullOrBlank()) continue
+                    val file = File(savePath, rel)
+                    protected.add(runCatching { file.canonicalPath }.getOrElse { file.absolutePath })
+                    if (rel.contains('/')) {
+                        val rootFolder = File(savePath, rel.substringBefore('/'))
+                        protected.add(
+                            runCatching { rootFolder.canonicalPath }.getOrElse { rootFolder.absolutePath }
+                        )
+                    }
                 }
             }
         }
@@ -806,83 +872,87 @@ object TorrentEngine {
 
     suspend fun getTorrentDetails(infoHash: String): TorrentDetails? = withContext(Dispatchers.IO) {
         if (!initialized.get()) return@withContext null
-        val handle = findHandle(infoHash) ?: return@withContext null
-        if (!handle.isValid) return@withContext null
-        val status = handle.status()
-        val paused = isHandlePaused(handle)
-        val sequential = isHandleSequential(handle)
-        val mappedState = mapTransferState(status, paused)
+        engineMutex.withLock {
+            runCatching {
+                val handle = findHandle(infoHash) ?: return@runCatching null
+                if (!handle.isValid) return@runCatching null
+                val status = handle.status()
+                val paused = isHandlePaused(handle)
+                val sequential = isHandleSequential(handle)
+                val mappedState = mapTransferState(status, paused)
 
-        val totalDownloaded = status.allTimeDownload()
-        val totalUploaded = status.allTimeUpload()
+                val totalDownloaded = status.allTimeDownload()
+                val totalUploaded = status.allTimeUpload()
 
-        val files = if (status.hasMetadata()) {
-            val ti = handle.torrentFile()
-            if (ti != null) {
-                val fs = ti.files()
-                val progresses = runCatching { handle.fileProgress() }.getOrNull()
-                val priorities = runCatching { handle.filePriorities() }.getOrNull()
-                (0 until fs.numFiles()).map { i ->
-                    TorrentFileItem(
-                        index = i,
-                        path = fs.filePath(i) ?: "file_$i",
-                        sizeBytes = fs.fileSize(i),
-                        downloadedBytes = progresses?.getOrNull(i) ?: 0L,
-                        priority = priorities?.getOrNull(i) ?: Priority.DEFAULT
-                    )
+                val files = if (status.hasMetadata()) {
+                    val ti = handle.torrentFile()
+                    if (ti != null) {
+                        val fs = ti.files()
+                        val progresses = runCatching { handle.fileProgress() }.getOrNull()
+                        val priorities = runCatching { handle.filePriorities() }.getOrNull()
+                        (0 until fs.numFiles()).map { i ->
+                            TorrentFileItem(
+                                index = i,
+                                path = fs.filePath(i) ?: "file_$i",
+                                sizeBytes = fs.fileSize(i),
+                                downloadedBytes = progresses?.getOrNull(i) ?: 0L,
+                                priority = priorities?.getOrNull(i) ?: Priority.DEFAULT
+                            )
+                        }
+                    } else {
+                        emptyList()
+                    }
+                } else {
+                    emptyList()
                 }
-            } else {
-                emptyList()
-            }
-        } else {
-            emptyList()
-        }
 
-        val trackers = runCatching {
-            handle.trackers().map { entry ->
-                val ep = entry.endpoints().firstOrNull()
-                val info = ep?.infohashV1() ?: ep?.infohashV2()
-                val working = info?.isWorking ?: false
-                val trackerStatus = when {
-                    info == null -> "Pending"
-                    working -> "Working"
-                    info.updating() -> "Updating..."
-                    info.message().isNotBlank() -> info.message()
-                    info.fails() > 0 -> "Failed (${info.fails()})"
-                    else -> "Idle"
-                }
-                TorrentTrackerItem(
-                    url = entry.url().orEmpty(),
-                    tier = entry.tier(),
-                    status = trackerStatus,
-                    isWorking = working
+                val trackers = runCatching {
+                    handle.trackers().map { entry ->
+                        val ep = entry.endpoints().firstOrNull()
+                        val info = ep?.infohashV1() ?: ep?.infohashV2()
+                        val working = info?.isWorking ?: false
+                        val trackerStatus = when {
+                            info == null -> "Pending"
+                            working -> "Working"
+                            info.updating() -> "Updating..."
+                            info.message().isNotBlank() -> info.message()
+                            info.fails() > 0 -> "Failed (${info.fails()})"
+                            else -> "Idle"
+                        }
+                        TorrentTrackerItem(
+                            url = entry.url().orEmpty(),
+                            tier = entry.tier(),
+                            status = trackerStatus,
+                            isWorking = working
+                        )
+                    }
+                }.getOrDefault(emptyList())
+
+                TorrentDetails(
+                    infoHash = infoHash,
+                    name = resolveDisplayName(handle, fallbackNames[infoHash.lowercase()]),
+                    state = mappedState,
+                    isPaused = paused,
+                    isSequential = sequential,
+                    progress = status.progress().coerceIn(0f, 1f),
+                    downloadRateBytes = status.downloadPayloadRate(),
+                    uploadRateBytes = status.uploadPayloadRate(),
+                    connectedSeeds = status.numSeeds(),
+                    swarmSeeds = status.listSeeds(),
+                    connectedPeers = status.numPeers(),
+                    swarmPeers = status.listPeers(),
+                    totalDownloadedBytes = totalDownloaded,
+                    totalUploadedBytes = totalUploaded,
+                    shareRatio = computeShareRatio(totalUploaded, totalDownloaded),
+                    savePath = handle.savePath().ifBlank { defaultSaveDir.absolutePath },
+                    magnetUri = runCatching { handle.makeMagnetUri() }.getOrNull(),
+                    downloadLimitKBps = (handle.downloadLimit / 1024).coerceAtLeast(0),
+                    uploadLimitKBps = (handle.uploadLimit / 1024).coerceAtLeast(0),
+                    files = files,
+                    trackers = trackers
                 )
-            }
-        }.getOrDefault(emptyList())
-
-        TorrentDetails(
-            infoHash = infoHash,
-            name = resolveDisplayName(handle, fallbackNames[infoHash.lowercase()]),
-            state = mappedState,
-            isPaused = paused,
-            isSequential = sequential,
-            progress = status.progress().coerceIn(0f, 1f),
-            downloadRateBytes = status.downloadPayloadRate(),
-            uploadRateBytes = status.uploadPayloadRate(),
-            connectedSeeds = status.numSeeds(),
-            swarmSeeds = status.listSeeds(),
-            connectedPeers = status.numPeers(),
-            swarmPeers = status.listPeers(),
-            totalDownloadedBytes = totalDownloaded,
-            totalUploadedBytes = totalUploaded,
-            shareRatio = computeShareRatio(totalUploaded, totalDownloaded),
-            savePath = handle.savePath().ifBlank { defaultSaveDir.absolutePath },
-            magnetUri = runCatching { handle.makeMagnetUri() }.getOrNull(),
-            downloadLimitKBps = (handle.downloadLimit / 1024).coerceAtLeast(0),
-            uploadLimitKBps = (handle.uploadLimit / 1024).coerceAtLeast(0),
-            files = files,
-            trackers = trackers
-        )
+            }.getOrNull()
+        }
     }
 
     fun toggleSequential(infoHash: String) =
@@ -926,6 +996,9 @@ object TorrentEngine {
         updateSetting(
             transform = { it.copy(vpnOnly = enabled) },
             afterPersist = {
+                if (initialized.get()) {
+                    sessionManager.applySettings(buildSettingsPack(_settings.value))
+                }
                 guardController.refreshVpnActive()
                 evaluateGuards()
             }
@@ -1079,9 +1152,7 @@ object TorrentEngine {
                             _isImportingBlocklist.value = true
                             try {
                                 val loaded = IpBlocklistManager.loadActiveFilter(appContext)
-                                cachedIpFilter = loaded.filter
-                                cachedIpFilterLastModified = file.lastModified()
-                                cachedIpFilterRuleCount = loaded.ruleCount
+                                replaceCachedIpFilter(loaded.filter, file.lastModified(), loaded.ruleCount)
                                 sessionManager.swig()?.set_ip_filter(loaded.filter)
                                 if (loaded.ruleCount != _settings.value.ipBlocklistRuleCount) {
                                     _settings.update { it.copy(ipBlocklistRuleCount = loaded.ruleCount) }
@@ -1098,7 +1169,7 @@ object TorrentEngine {
                         }
                     }
                 } else {
-                    sessionManager.swig()?.set_ip_filter(ip_filter())
+                    clearSessionIpFilter()
                 }
             }
         }
@@ -1156,9 +1227,11 @@ object TorrentEngine {
                                     ipBlocklistFileName = result.fileName
                                 )
                             }
-                            cachedIpFilter = result.filter
-                            cachedIpFilterLastModified = IpBlocklistManager.blocklistFile(appContext).lastModified()
-                            cachedIpFilterRuleCount = result.ruleCount
+                            replaceCachedIpFilter(
+                                result.filter,
+                                IpBlocklistManager.blocklistFile(appContext).lastModified(),
+                                result.ruleCount
+                            )
                             sessionManager.swig()?.set_ip_filter(result.filter)
                         }
                         .onFailure { err ->
@@ -1166,9 +1239,7 @@ object TorrentEngine {
                             val localFile = IpBlocklistManager.blocklistFile(appContext)
                             if (_settings.value.ipBlocklistEnabled && cachedIpFilter == null && localFile.exists()) {
                                 val loaded = IpBlocklistManager.loadActiveFilter(appContext)
-                                cachedIpFilter = loaded.filter
-                                cachedIpFilterLastModified = localFile.lastModified()
-                                cachedIpFilterRuleCount = loaded.ruleCount
+                                replaceCachedIpFilter(loaded.filter, localFile.lastModified(), loaded.ruleCount)
                                 sessionManager.swig()?.set_ip_filter(loaded.filter)
                             }
                         }
@@ -1207,9 +1278,11 @@ object TorrentEngine {
                                     ipBlocklistFileName = result.fileName
                                 )
                             }
-                            cachedIpFilter = result.filter
-                            cachedIpFilterLastModified = IpBlocklistManager.blocklistFile(appContext).lastModified()
-                            cachedIpFilterRuleCount = result.ruleCount
+                            replaceCachedIpFilter(
+                                result.filter,
+                                IpBlocklistManager.blocklistFile(appContext).lastModified(),
+                                result.ruleCount
+                            )
                             sessionManager.swig()?.set_ip_filter(result.filter)
                         }
                         .onFailure { err ->
@@ -1237,11 +1310,28 @@ object TorrentEngine {
                         ipBlocklistFileName = null
                     )
                 }
-                cachedIpFilter = null
-                cachedIpFilterLastModified = -1L
-                cachedIpFilterRuleCount = 0
-                sessionManager.swig()?.set_ip_filter(ip_filter())
+                replaceCachedIpFilter(null, -1L, 0)
+                clearSessionIpFilter()
             }
+        }
+    }
+
+    private fun replaceCachedIpFilter(newFilter: ip_filter?, lastModified: Long, ruleCount: Int) {
+        val old = cachedIpFilter
+        cachedIpFilter = newFilter
+        cachedIpFilterLastModified = lastModified
+        cachedIpFilterRuleCount = ruleCount
+        if (old != null && old !== newFilter) {
+            runCatching { old.delete() }
+        }
+    }
+
+    private fun clearSessionIpFilter() {
+        val empty = ip_filter()
+        try {
+            sessionManager.swig()?.set_ip_filter(empty)
+        } finally {
+            runCatching { empty.delete() }
         }
     }
 
@@ -1256,23 +1346,34 @@ object TorrentEngine {
         }
     }
 
+    fun pauseAllAndSaveResumeAsync(timeoutMs: Long = 1500L) {
+        if (!initialized.get()) return
+        scope.launch {
+            pauseAllAndSaveResume(timeoutMs)
+        }
+    }
+
     suspend fun pauseAllAndSaveResume(timeoutMs: Long = 1500L) {
         if (!initialized.get()) return
-        engineMutex.withLock {
-            pauseAllLocked()
-        }
         withTimeoutOrNull(timeoutMs) {
+            engineMutex.withLock {
+                pauseAllLocked()
+            }
             while (pendingResumeSaves.isNotEmpty()) {
                 delay(50L)
             }
+            // Barrier on resumeWriteDispatcher so queued writes finish before service stops.
+            withContext(resumeWriteDispatcher) { }
         }
-        // Barrier on resumeWriteDispatcher so queued writes finish before service stops.
-        withContext(resumeWriteDispatcher) { }
     }
 
     fun shutdown() {
         tickerJob?.cancel()
         snapshotJob?.cancel()
+        proCollectorJob?.cancel()
+        proCollectorJob = null
+        patronCollectorJob?.cancel()
+        patronCollectorJob = null
         guardController.unregister()
         if (initialized.compareAndSet(true, false)) {
             _isReady.value = false
@@ -1292,9 +1393,7 @@ object TorrentEngine {
             safExporter.clear()
             pendingResumeSaves.clear()
             videoPathCache.clear()
-            cachedIpFilter = null
-            cachedIpFilterLastModified = -1L
-            cachedIpFilterRuleCount = 0
+            replaceCachedIpFilter(null, -1L, 0)
             initStarted.set(false)
         }
     }
@@ -1310,8 +1409,10 @@ object TorrentEngine {
     }
 
     private fun requestSaveResumeData(handle: TorrentHandle) {
-        if (handle.isValid) {
-            pendingResumeSaves.add(handle.infoHash().toHex().lowercase())
+        if (!handle.isValid) return
+        runCatching {
+            val hash = handle.infoHash().toHex().lowercase()
+            pendingResumeSaves.add(hash)
             handle.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
         }
     }
@@ -1319,7 +1420,7 @@ object TorrentEngine {
     private fun saveNeededResumeData() {
         for (hash in trackedHashes) {
             val handle = findHandle(hash) ?: continue
-            if (handle.isValid && handle.needSaveResumeData()) {
+            if (handle.isValid && runCatching { handle.needSaveResumeData() }.getOrDefault(false)) {
                 requestSaveResumeData(handle)
             }
         }
@@ -1335,53 +1436,63 @@ object TorrentEngine {
     private fun loadSavedTorrents() {
         val files = ResumeStorage.listResumeFiles(resumeDir)
         val savedHashes = HashSet<String>(files.size)
+        val initialGuardBlocked = isGuardBlockedLocked() ||
+            (_settings.value.vpnOnly && !guardController.isVpnActive.value)
         for (file in files) {
             runCatching {
                 val bytes = file.readBytes()
-                if (bytes.isEmpty()) return@runCatching
+                if (bytes.isEmpty()) {
+                    ResumeStorage.quarantineCorruptResumeFile(file)
+                    return@runCatching
+                }
                 val ec = error_code()
-                val params = libtorrent.read_resume_data_ex(
-                    Vectors.bytes2byte_vector(bytes),
-                    ec
-                )
-                if (ec.value() == 0) {
-                    if (params.save_path.isNullOrBlank()) {
-                        params.save_path = defaultSaveDir.absolutePath
-                    }
-                    val hash = file.nameWithoutExtension.lowercase()
-                    savedHashes.add(hash)
-                    val isGuard = guardPausedHashes.contains(hash) &&
-                        !_isAllPaused.value &&
-                        !manuallyPausedHashes.contains(hash)
-                    val isManual = _isAllPaused.value ||
-                        manuallyPausedHashes.contains(hash) ||
-                        (!isGuard && params.flags.and_(TorrentFlags.PAUSED).non_zero())
-                    if (isManual) {
-                        manuallyPausedHashes.add(hash)
-                        guardPausedHashes.remove(hash)
-                        params.flags = params.flags
-                            .or_(TorrentFlags.PAUSED)
-                            .and_(TorrentFlags.AUTO_MANAGED.inv())
-                    } else if (isGuard) {
-                        guardPausedHashes.add(hash)
-                        params.flags = params.flags
-                            .or_(TorrentFlags.PAUSED)
-                            .and_(TorrentFlags.AUTO_MANAGED.inv())
+                val vec = Vectors.bytes2byte_vector(bytes)
+                var params: org.libtorrent4j.swig.add_torrent_params? = null
+                try {
+                    params = libtorrent.read_resume_data_ex(vec, ec)
+                    if (ec.value() == 0) {
+                        if (params.save_path.isNullOrBlank()) {
+                            params.save_path = defaultSaveDir.absolutePath
+                        }
+                        val hash = file.nameWithoutExtension.lowercase()
+                        savedHashes.add(hash)
+                        val isManual = _isAllPaused.value ||
+                            manuallyPausedHashes.contains(hash) ||
+                            (!guardPausedHashes.contains(hash) && params.flags.and_(TorrentFlags.PAUSED).non_zero())
+                        val isGuard = !isManual && (guardPausedHashes.contains(hash) || initialGuardBlocked)
+                        if (isManual) {
+                            manuallyPausedHashes.add(hash)
+                            guardPausedHashes.remove(hash)
+                            params.flags = params.flags
+                                .or_(TorrentFlags.PAUSED)
+                                .and_(TorrentFlags.AUTO_MANAGED.inv())
+                        } else if (isGuard) {
+                            guardPausedHashes.add(hash)
+                            params.flags = params.flags
+                                .or_(TorrentFlags.PAUSED)
+                                .and_(TorrentFlags.AUTO_MANAGED.inv())
+                        } else {
+                            params.flags = params.flags
+                                .or_(TorrentFlags.AUTO_MANAGED)
+                                .and_(TorrentFlags.PAUSED.inv())
+                        }
+                        params.flags = if (_settings.value.pexEnabled) {
+                            params.flags.and_(TorrentFlags.DISABLE_PEX.inv())
+                        } else {
+                            params.flags.or_(TorrentFlags.DISABLE_PEX)
+                        }
+                        sessionManager.swig()?.async_add_torrent(params)
                     } else {
-                        params.flags = params.flags
-                            .or_(TorrentFlags.AUTO_MANAGED)
-                            .and_(TorrentFlags.PAUSED.inv())
+                        ResumeStorage.quarantineCorruptResumeFile(file)
+                        _lastError.value = "Failed to load ${file.name}: ${ec.message()}"
                     }
-                    params.flags = if (_settings.value.pexEnabled) {
-                        params.flags.and_(TorrentFlags.DISABLE_PEX.inv())
-                    } else {
-                        params.flags.or_(TorrentFlags.DISABLE_PEX)
-                    }
-                    sessionManager.swig().async_add_torrent(params)
-                } else {
-                    _lastError.value = "Failed to load ${file.name}: ${ec.message()}"
+                } finally {
+                    runCatching { params?.delete() }
+                    runCatching { vec.delete() }
+                    runCatching { ec.delete() }
                 }
             }.onFailure { err ->
+                ResumeStorage.quarantineCorruptResumeFile(file)
                 _lastError.value = "Failed to restore ${file.name}: ${err.message}"
             }
         }
@@ -1421,41 +1532,53 @@ object TorrentEngine {
     }
 
     private fun isHandlePaused(handle: TorrentHandle): Boolean {
-        val status = handle.status()
-        return status.flags().and_(TorrentFlags.PAUSED).non_zero()
+        if (!handle.isValid) return true
+        return runCatching {
+            val status = handle.status()
+            status.flags().and_(TorrentFlags.PAUSED).non_zero()
+        }.getOrDefault(true)
     }
 
     private fun isHandleSequential(handle: TorrentHandle): Boolean {
-        val status = handle.status()
-        return status.flags().and_(TorrentFlags.SEQUENTIAL_DOWNLOAD).non_zero()
+        if (!handle.isValid) return false
+        return runCatching {
+            val status = handle.status()
+            status.flags().and_(TorrentFlags.SEQUENTIAL_DOWNLOAD).non_zero()
+        }.getOrDefault(false)
     }
 
     private fun applyJunkFileFilter(handle: TorrentHandle) {
         if (!_settings.value.autoFilterJunkFiles) return
-        if (!handle.isValid || !handle.status().hasMetadata()) return
-        val ti = handle.torrentFile() ?: return
-        val fs = ti.files()
-        for (i in 0 until fs.numFiles()) {
-            val path = fs.filePath(i) ?: continue
-            if (TorrentFileFilter.shouldDeselect(path)) {
-                handle.filePriority(i, Priority.IGNORE)
+        if (!handle.isValid) return
+        runCatching {
+            if (!handle.status().hasMetadata()) return@runCatching
+            val ti = handle.torrentFile() ?: return@runCatching
+            val fs = ti.files()
+            for (i in 0 until fs.numFiles()) {
+                val path = fs.filePath(i) ?: continue
+                if (TorrentFileFilter.shouldDeselect(path)) {
+                    handle.filePriority(i, Priority.IGNORE)
+                }
             }
         }
     }
 
     private fun prioritizeEdgePieces(handle: TorrentHandle) {
-        if (!handle.isValid || !handle.status().hasMetadata()) return
-        val ti = handle.torrentFile() ?: return
-        val totalPieces = ti.numPieces()
-        if (totalPieces <= 0) return
+        if (!handle.isValid) return
+        runCatching {
+            if (!handle.status().hasMetadata()) return@runCatching
+            val ti = handle.torrentFile() ?: return@runCatching
+            val totalPieces = ti.numPieces()
+            if (totalPieces <= 0) return@runCatching
 
-        val edgeCount = (totalPieces * 0.05).toInt().coerceIn(1, 5)
-        for (i in 0 until minOf(edgeCount, totalPieces)) {
-            handle.piecePriority(i, Priority.TOP_PRIORITY)
-        }
-        val tailStart = (totalPieces - edgeCount).coerceAtLeast(0)
-        for (i in tailStart until totalPieces) {
-            handle.piecePriority(i, Priority.TOP_PRIORITY)
+            val edgeCount = (totalPieces * 0.05).toInt().coerceIn(1, 5)
+            for (i in 0 until minOf(edgeCount, totalPieces)) {
+                handle.piecePriority(i, Priority.TOP_PRIORITY)
+            }
+            val tailStart = (totalPieces - edgeCount).coerceAtLeast(0)
+            for (i in tailStart until totalPieces) {
+                handle.piecePriority(i, Priority.TOP_PRIORITY)
+            }
         }
     }
 
@@ -1606,16 +1729,16 @@ object TorrentEngine {
                 deadHashes.add(hash)
                 continue
             }
-            val status = handle.status()
-            val paused = status.flags().and_(TorrentFlags.PAUSED).non_zero()
-            val sequential = status.flags().and_(TorrentFlags.SEQUENTIAL_DOWNLOAD).non_zero()
-            val videoPath = findLargestVideoPath(hash, handle, status)
-            val errorMsg = status.errorCode()?.let { code ->
-                if (code.isError) code.message else null
-            }
-            val mappedState = mapTransferState(status, paused, errorMsg)
+            val item = runCatching {
+                val status = handle.status()
+                val paused = status.flags().and_(TorrentFlags.PAUSED).non_zero()
+                val sequential = status.flags().and_(TorrentFlags.SEQUENTIAL_DOWNLOAD).non_zero()
+                val videoPath = findLargestVideoPath(hash, handle, status)
+                val errorMsg = status.errorCode()?.let { code ->
+                    if (code.isError) code.message else null
+                }
+                val mappedState = mapTransferState(status, paused, errorMsg)
 
-            items.add(
                 TorrentStatusItem(
                     infoHash = hash,
                     name = resolveDisplayName(handle, fallbackNames[hash.lowercase()]),
@@ -1633,7 +1756,12 @@ object TorrentEngine {
                     savePath = handle.savePath().ifBlank { defaultSaveDir.absolutePath },
                     errorMessage = errorMsg
                 )
-            )
+            }.getOrNull()
+            if (item == null) {
+                deadHashes.add(hash)
+            } else {
+                items.add(item)
+            }
         }
 
         if (deadHashes.isNotEmpty()) {

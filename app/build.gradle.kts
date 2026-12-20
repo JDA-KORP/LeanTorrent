@@ -33,8 +33,8 @@ android {
 
     defaultConfig {
         applicationId = "com.iniquity.leantorrent"
-        versionCode = 25
-        versionName = "1.3.2"
+        versionCode = 26
+        versionName = "1.3.3"
 
         buildConfigField(
             "String",
@@ -114,7 +114,6 @@ gradle.taskGraph.whenReady {
 dependencies {
     implementation(libs.iniquity.core.i18n)
     implementation(libs.iniquity.core.ui)
-    implementation(libs.iniquity.core.billing)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

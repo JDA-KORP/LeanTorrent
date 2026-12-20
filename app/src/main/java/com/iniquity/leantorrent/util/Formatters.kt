@@ -33,8 +33,11 @@ fun computeShareRatio(uploadedBytes: Long, downloadedBytes: Long): Float {
     return (uploadedBytes.toFloat() / downloadedBytes.toFloat()).coerceAtLeast(0f)
 }
 
-fun formatEta(remainingBytes: Long, downloadRateBytes: Int): String {
-    if (remainingBytes <= 0L || downloadRateBytes <= 0) return "--"
+fun formatEta(remainingBytes: Long, downloadRateBytes: Int): String =
+    formatEta(remainingBytes, downloadRateBytes.toLong())
+
+fun formatEta(remainingBytes: Long, downloadRateBytes: Long): String {
+    if (remainingBytes <= 0L || downloadRateBytes <= 0L) return "--"
     val totalSeconds = remainingBytes / downloadRateBytes
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60

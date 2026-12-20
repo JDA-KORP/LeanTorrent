@@ -111,12 +111,19 @@ internal class SafExporter(
             currentDir = if (existing != null && existing.isDirectory) {
                 existing
             } else {
-                currentDir.createDirectory(dirName) ?: return
+                currentDir.createDirectory(dirName) ?: run {
+                    onError("Failed to create SAF folder: $dirName")
+                    return
+                }
             }
         }
         val fileName = segments.last()
         val existing = currentDir.findFile(fileName)
-        if (existing != null && existing.isFile && existing.length() == source.length()) {
+        if (existing != null &&
+            existing.isFile &&
+            existing.length() == source.length() &&
+            existing.lastModified() >= source.lastModified()
+        ) {
             return
         }
         val targetName = if (existing == null) {
@@ -125,7 +132,10 @@ internal class SafExporter(
             uniqueFileName(fileName) { currentDir.findFile(it) != null }
         }
         val mimeType = guessMimeType(source.name)
-        val destFile = currentDir.createFile(mimeType, targetName) ?: return
+        val destFile = currentDir.createFile(mimeType, targetName) ?: run {
+            onError("Failed to create SAF file: $targetName")
+            return
+        }
         val ok = context.contentResolver.copyFileToSafDocument(source, destFile)
         if (!ok) {
             onError("Failed to export ${source.name} to SAF")

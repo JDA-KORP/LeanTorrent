@@ -7,11 +7,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.iniquity.leantorrent.MainActivity
 import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.engine.TorrentEngine
@@ -37,19 +40,29 @@ class TorrentForegroundService : Service() {
     private var lastNotificationKey: Pair<String, Boolean>? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private var lastWakeLockRenewElapsedMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
         TorrentEngine.initialize(applicationContext)
         createNotificationChannel()
-        val foregroundStarted = runCatching {
-            startForeground(NOTIFICATION_ID, buildNotification(emptyList(), false, null))
-        }.isSuccess
+        val foregroundStarted = promoteToForeground(buildNotification(emptyList(), false, null))
         if (!foregroundStarted) {
             stopSelf()
             return
         }
         observeEngineState()
+    }
+
+    private fun promoteToForeground(notification: Notification): Boolean {
+        return runCatching {
+            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
+        }.isSuccess
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -59,6 +72,18 @@ class TorrentForegroundService : Service() {
                     stopJob?.cancel()
                     stopJob = null
                     isStopping = false
+                    val promoted = promoteToForeground(
+                        buildNotification(
+                            TorrentEngine.torrents.value,
+                            TorrentEngine.isAllPaused.value,
+                            TorrentEngine.guardPauseReason.value
+                        )
+                    )
+                    if (!promoted) {
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
+                    lastNotificationKey = null
                     observeEngineState()
                 }
             }
@@ -69,13 +94,23 @@ class TorrentForegroundService : Service() {
                 return START_NOT_STICKY
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onTimeout(startId: Int, fgsType: Int) {
-        stopGracefully(startId = startId)
+        isStopping = true
+        idleStopJob?.cancel()
+        idleStopJob = null
+        observerJob?.cancel()
+        observerJob = null
+        stopJob?.cancel()
+        stopJob = null
+        TorrentEngine.pauseAllAndSaveResumeAsync(timeoutMs = 1500L)
+        releaseLocks()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     private fun stopGracefully(startId: Int?) {
@@ -118,10 +153,18 @@ class TorrentForegroundService : Service() {
             }.collect { (torrents, allPaused, guardReason, isReady) ->
                 if (isStopping) return@collect
                 val hasActiveTransfer = torrents.any { !it.isPaused } && !allPaused && guardReason == null
+                val totalTransferRate = torrents.sumOf {
+                    it.downloadRateBytes.toLong() + it.uploadRateBytes.toLong()
+                }
                 if (hasActiveTransfer) {
                     idleStopJob?.cancel()
                     idleStopJob = null
-                    acquireLocks()
+                    acquireWifiLock()
+                    if (totalTransferRate > 0L) {
+                        acquireOrRenewWakeLock()
+                    } else {
+                        releaseWakeLock()
+                    }
                 } else {
                     releaseLocks()
                     val shouldStopWhenIdle = isReady && (
@@ -157,17 +200,28 @@ class TorrentForegroundService : Service() {
         }
     }
 
-    private fun acquireLocks() {
+    private fun acquireOrRenewWakeLock() {
         if (wakeLock == null) {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG).apply {
                 setReferenceCounted(false)
-                acquire()
             }
-        } else if (wakeLock?.isHeld == false) {
-            wakeLock?.acquire()
         }
+        val now = SystemClock.elapsedRealtime()
+        if (wakeLock?.isHeld != true || (now - lastWakeLockRenewElapsedMs) >= WAKE_LOCK_RENEW_INTERVAL_MS) {
+            wakeLock?.acquire(WAKE_LOCK_TIMEOUT_MS)
+            lastWakeLockRenewElapsedMs = now
+        }
+    }
 
+    private fun releaseWakeLock() {
+        if (wakeLock?.isHeld == true) {
+            wakeLock?.release()
+        }
+        lastWakeLockRenewElapsedMs = 0L
+    }
+
+    private fun acquireWifiLock() {
         if (wifiLock == null) {
             val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             @Suppress("DEPRECATION")
@@ -186,9 +240,7 @@ class TorrentForegroundService : Service() {
     }
 
     private fun releaseLocks() {
-        if (wakeLock?.isHeld == true) {
-            wakeLock?.release()
-        }
+        releaseWakeLock()
         if (wifiLock?.isHeld == true) {
             wifiLock?.release()
         }
@@ -322,6 +374,8 @@ class TorrentForegroundService : Service() {
 
         private const val WAKE_LOCK_TAG = "LeanTorrent:TransferWakeLock"
         private const val WIFI_LOCK_TAG = "LeanTorrent:TransferWifiLock"
+        private const val WAKE_LOCK_TIMEOUT_MS = 20L * 60L * 1000L
+        private const val WAKE_LOCK_RENEW_INTERVAL_MS = 10L * 60L * 1000L
         private const val IDLE_STOP_DELAY_MS = 3000L
 
         fun start(context: Context) {

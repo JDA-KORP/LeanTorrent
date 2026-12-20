@@ -50,6 +50,15 @@
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Unlocks Pro + Patron extras</string>
     <string name="billing_unlocks_pro">Unlocks LeanTorrent Pro</string>
+    <string name="billing_error_purchase_failed">Purchase failed</string>
+    <string name="billing_error_connecting">Connecting to Google Play Billing, please try again</string>
+    <string name="billing_error_product_unavailable">Play Store product details unavailable for %1$s</string>
+    <string name="billing_error_signature_failed">Purchase signature verification failed</string>
+    <string name="billing_error_acknowledge_failed">Failed to acknowledge purchase</string>
+    <string name="billing_action_restore">Restore purchases</string>
+    <string name="billing_restore_restoring">Checking Google Play purchases…</string>
+    <string name="billing_restore_complete">Purchases restored</string>
+    <string name="billing_restore_none">No active purchases found</string>
 
     <!-- Create Torrent -->
     <string name="create_torrent_title">Create .torrent</string>

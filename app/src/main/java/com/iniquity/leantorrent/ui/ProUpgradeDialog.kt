@@ -39,7 +39,8 @@ fun ProUpgradeDialog(
     isPro: Boolean,
     isPatron: Boolean,
     onDismiss: () -> Unit,
-    onSelectTier: (ProTier) -> Unit
+    onSelectTier: (ProTier) -> Unit,
+    onRestorePurchases: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -89,6 +90,7 @@ fun ProUpgradeDialog(
                             onSelectTier(tier)
                             onDismiss()
                         },
+                        enabled = !owned,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         color = if (tier.isPatronTier) {
@@ -103,9 +105,12 @@ fun ProUpgradeDialog(
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -167,6 +172,16 @@ fun ProUpgradeDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_close))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onRestorePurchases()
+                    onDismiss()
+                }
+            ) {
+                Text(stringResource(R.string.billing_action_restore))
             }
         }
     )

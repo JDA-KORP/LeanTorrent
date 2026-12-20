@@ -49,6 +49,15 @@
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">يفتح Pro + إضافات Patron</string>
     <string name="billing_unlocks_pro">يفتح LeanTorrent Pro</string>
+    <string name="billing_error_purchase_failed">فشلت عملية الشراء</string>
+    <string name="billing_error_connecting">جارٍ الاتصال بفوترة Google Play، يُرجى المحاولة مرة أخرى</string>
+    <string name="billing_error_product_unavailable">تفاصيل المنتج غير متوفرة في متجر Play لـ %1$s</string>
+    <string name="billing_error_signature_failed">فشل التحقق من توقيع عملية الشراء</string>
+    <string name="billing_error_acknowledge_failed">فشل تأكيد عملية الشراء</string>
+    <string name="billing_action_restore">استعادة المشتريات</string>
+    <string name="billing_restore_restoring">جارٍ التحقق من مشتريات Google Play…</string>
+    <string name="billing_restore_complete">تمت استعادة المشتريات</string>
+    <string name="billing_restore_none">لم يتم العثور على مشتريات نشطة</string>
 
     <!-- Create Torrent -->
     <string name="create_torrent_title">إنشاء .torrent</string>

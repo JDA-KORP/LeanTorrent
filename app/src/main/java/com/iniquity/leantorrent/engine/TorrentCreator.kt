@@ -2,8 +2,11 @@ package com.iniquity.leantorrent.engine
 
 import android.content.Context
 import android.net.Uri
+import android.os.StatFs
 import androidx.documentfile.provider.DocumentFile
+import com.iniquity.leantorrent.storage.moveAtomicallyTo
 import com.iniquity.leantorrent.storage.resolveDocumentDisplayName
+import com.iniquity.leantorrent.storage.uniqueFileName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.libtorrent4j.TorrentBuilder
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 enum class PieceSizeOption(val label: String, val bytes: Int) {
@@ -37,6 +41,7 @@ object TorrentCreator {
 
     private const val STAGING_ROOT = "torrent_creator_staging"
     private const val STAGING_TTL_MS = 2 * 60 * 60 * 1000L
+    private const val FREE_SPACE_HEADROOM_BYTES = 16L * 1024L * 1024L
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun cleanupStaging(stagingDir: File?) {
@@ -104,11 +109,14 @@ object TorrentCreator {
             val stagedRoot = if (isTree) {
                 val treeDoc = DocumentFile.fromTreeUri(context, sourceUri)
                     ?: error("Unable to open selected folder")
+                checkStagingSpace(stagingParent, estimateDocumentSize(treeDoc))
                 val folderName = sanitizeName(treeDoc.name ?: "torrent_bundle")
                 val destDir = File(stagingDir, folderName)
                 copyDocumentTree(context, treeDoc, destDir)
                 destDir
             } else {
+                val singleSize = DocumentFile.fromSingleUri(context, sourceUri)?.length() ?: 0L
+                checkStagingSpace(stagingParent, singleSize)
                 val fileName = sanitizeName(context.resolveDocumentDisplayName(sourceUri, "shared_file"))
                 val destFile = File(stagingDir, fileName)
                 context.contentResolver.openInputStream(sourceUri)?.use { input ->
@@ -141,8 +149,19 @@ object TorrentCreator {
             currentCoroutineContext().ensureActive()
             val built = builder.generate()
             val bytes = built.entry().bencode()
-            val outFile = File(defaultSaveDir, "${stagedRoot.name}.torrent")
-            outFile.writeBytes(bytes)
+            val outName = uniqueFileName("${stagedRoot.name}.torrent") { File(defaultSaveDir, it).exists() }
+            val outFile = File(defaultSaveDir, outName)
+            val tmpOut = File(defaultSaveDir, ".tmp_${UUID.randomUUID()}_$outName")
+            try {
+                FileOutputStream(tmpOut).use { fos ->
+                    fos.write(bytes)
+                    fos.fd.sync()
+                }
+                tmpOut.moveAtomicallyTo(outFile)
+            } catch (t: Throwable) {
+                runCatching { tmpOut.delete() }
+                throw t
+            }
 
             succeeded = true
             Result.success(
@@ -182,6 +201,25 @@ object TorrentCreator {
                 }
             }
         }
+    }
+
+    private fun checkStagingSpace(stagingParent: File, requiredBytes: Long) {
+        if (requiredBytes <= 0L) return
+        val available = runCatching { StatFs(stagingParent.absolutePath).availableBytes }.getOrNull() ?: return
+        check(available >= requiredBytes + FREE_SPACE_HEADROOM_BYTES) {
+            "Insufficient free storage to stage torrent payload"
+        }
+    }
+
+    private suspend fun estimateDocumentSize(doc: DocumentFile): Long {
+        currentCoroutineContext().ensureActive()
+        if (doc.isFile) return doc.length().coerceAtLeast(0L)
+        if (!doc.isDirectory) return 0L
+        var total = 0L
+        for (child in doc.listFiles()) {
+            total += estimateDocumentSize(child)
+        }
+        return total
     }
 
     private fun sanitizeName(raw: String): String {

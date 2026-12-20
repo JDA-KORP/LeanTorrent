@@ -108,7 +108,6 @@ fun LeanTorrentScreen(
     tierPrices: Map<String, String>,
     debugOverride: DebugTierOverride,
     guardPauseReason: String?,
-    clipboardMagnet: String?,
     lastError: String?,
     onTogglePauseAll: () -> Unit,
     onToggleTorrentPause: (String) -> Unit,
@@ -125,8 +124,9 @@ fun LeanTorrentScreen(
     onAddMagnet: (String) -> Unit,
     onPickTorrentFile: () -> Unit,
     onImportTorrentUri: (Uri) -> Unit,
-    onDismissClipboardMagnet: () -> Unit,
+    onReadClipboardMagnet: () -> String?,
     onPurchaseTier: (ProTier) -> Unit,
+    onRestorePurchases: () -> Unit,
     isImportingBlocklist: Boolean,
     settingsActions: SettingsActions,
     onClearError: () -> Unit
@@ -302,19 +302,6 @@ fun LeanTorrentScreen(
                     }
                 }
 
-                AnimatedVisibility(visible = clipboardMagnet != null) {
-                    clipboardMagnet?.let { magnet ->
-                        ClipboardMagnetBanner(
-                            magnetUri = magnet,
-                            onAdd = {
-                                onAddMagnet(magnet)
-                                onDismissClipboardMagnet()
-                            },
-                            onDismiss = onDismissClipboardMagnet
-                        )
-                    }
-                }
-
                 if (torrents.isEmpty()) {
                     BrandedEmptyState(
                         onPasteMagnetClick = { showAddDialog = true },
@@ -351,7 +338,8 @@ fun LeanTorrentScreen(
             onPickTorrentFile = {
                 showAddDialog = false
                 onPickTorrentFile()
-            }
+            },
+            onReadClipboardMagnet = onReadClipboardMagnet
         )
     }
 
@@ -389,7 +377,8 @@ fun LeanTorrentScreen(
             isPro = isPro,
             isPatron = isPatron,
             onDismiss = { showUpgradeDialog = false },
-            onSelectTier = onPurchaseTier
+            onSelectTier = onPurchaseTier,
+            onRestorePurchases = onRestorePurchases
         )
     }
 
@@ -623,56 +612,6 @@ private fun BrandedEmptyState(
 }
 
 @Composable
-private fun ClipboardMagnetBanner(
-    magnetUri: String,
-    onAdd: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = LeanColors.TealAccent.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, LeanColors.TealAccent.copy(alpha = 0.4f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.ContentPaste,
-                contentDescription = null,
-                tint = LeanColors.TealAccent
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.clipboard_magnet_detected),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = magnetUri,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_dismiss))
-            }
-            TextButton(onClick = onAdd) {
-                Text(stringResource(R.string.action_add))
-            }
-        }
-    }
-}
-
-@Composable
 private fun TorrentCard(
     item: TorrentStatusItem,
     onOpenDetails: () -> Unit,
@@ -829,9 +768,10 @@ private fun GradientProgressBar(
 private fun AddTorrentDialog(
     onDismiss: () -> Unit,
     onAddMagnet: (String) -> Unit,
-    onPickTorrentFile: () -> Unit
+    onPickTorrentFile: () -> Unit,
+    onReadClipboardMagnet: () -> String?
 ) {
-    var magnetText by rememberSaveable { mutableStateOf("") }
+    var magnetText by rememberSaveable { mutableStateOf(onReadClipboardMagnet().orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -848,6 +788,18 @@ private fun AddTorrentDialog(
                     label = { Text(stringResource(R.string.add_torrent_magnet_label)) },
                     placeholder = { Text(stringResource(R.string.add_torrent_magnet_placeholder)) },
                     singleLine = true,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = {
+                                onReadClipboardMagnet()?.let { magnetText = it }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = stringResource(R.string.action_paste_magnet)
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedButton(

@@ -17,6 +17,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -47,8 +48,11 @@ data class FileBatchResult(
 
 object FileScannerRepository {
 
-    val opScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val opScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val importedTorrentIds = ConcurrentHashMap.newKeySet<String>()
+    private val ALLOWED_MOVE_CATEGORIES: Set<String> =
+        setOf("Root") + TorrentCategory.entries.map { it.folderName }
+    private val ILLEGAL_FILENAME_CHARS = setOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
 
     fun markTorrentImported(item: ScannedFileItem) {
         importedTorrentIds.add(item.id)
@@ -180,8 +184,10 @@ object FileScannerRepository {
                     while (true) {
                         currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
-                        if (read <= 0) break
-                        digest.update(buffer, 0, read)
+                        if (read < 0) break
+                        if (read > 0) {
+                            digest.update(buffer, 0, read)
+                        }
                     }
                 }
                 digest.digest().joinToString("") { "%02x".format(it) }
@@ -209,8 +215,8 @@ object FileScannerRepository {
                     trimmed.isNotEmpty() &&
                         trimmed != "." &&
                         trimmed != ".." &&
-                        !trimmed.contains('/') &&
-                        !trimmed.contains('\\')
+                        !trimmed.endsWith('.') &&
+                        trimmed.none { ch -> ch.code < 0x20 || ch == '\u007F' || ch in ILLEGAL_FILENAME_CHARS }
                 ) {
                     "Invalid file name"
                 }
@@ -246,8 +252,13 @@ object FileScannerRepository {
         protectedPaths: Set<String> = emptySet()
     ): Result<FileBatchResult> = withContext(Dispatchers.IO) {
         runCatching {
+            require(targetCategory in ALLOWED_MOVE_CATEGORIES) {
+                "Invalid target category: $targetCategory"
+            }
             var movedCount = 0
             var skippedProtected = 0
+            var failedCount = 0
+            var lastFailureMessage: String? = null
             for (item in items) {
                 currentCoroutineContext().ensureActive()
                 if (item.categoryLabel.equals(targetCategory, ignoreCase = true)) {
@@ -264,27 +275,40 @@ object FileScannerRepository {
                     val destDir = if (targetCategory == "Root") baseDir else File(baseDir, targetCategory)
                     destDir.mkdirs()
                     val dest = uniqueLocalTarget(destDir, src.name)
+                    val srcCanonical = runCatching { src.canonicalPath }.getOrElse { src.absolutePath }
+                    val destCanonical = runCatching { dest.canonicalPath }.getOrElse { dest.absolutePath }
+                    if (srcCanonical == destCanonical) continue
                     if (src.renameTo(dest)) {
                         movedCount++
                     } else {
-                        val copied = runCatching {
-                            src.copyTo(dest, overwrite = false)
-                            true
-                        }.getOrElse {
-                            dest.delete()
-                            false
+                        val copyResult = runCatching {
+                            FileOutputStream(dest).use { out ->
+                                src.inputStream().use { inp -> inp.copyTo(out) }
+                                out.fd.sync()
+                            }
                         }
-                        if (copied) {
+                        if (copyResult.isSuccess) {
                             if (src.delete()) {
                                 movedCount++
                             } else {
                                 dest.delete()
+                                failedCount++
+                                lastFailureMessage = "Failed to remove original file ${src.name}"
                             }
+                        } else {
+                            dest.delete()
+                            failedCount++
+                            lastFailureMessage = copyResult.exceptionOrNull()?.message
+                                ?: "Failed to copy ${src.name}"
                         }
                     }
                 } else if (item.safUri != null && !safTreeUri.isNullOrBlank()) {
-                    val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(safTreeUri)) ?: continue
-                    if (!rootDoc.canWrite()) {
+                    val treeUri = Uri.parse(safTreeUri)
+                    val hasWrite = context.contentResolver.persistedUriPermissions.any {
+                        it.uri == treeUri && it.isWritePermission
+                    }
+                    val rootDoc = if (hasWrite) DocumentFile.fromTreeUri(context, treeUri) else null
+                    if (!hasWrite || rootDoc == null || !rootDoc.canWrite()) {
                         error("SAF folder is not writable")
                     }
                     val targetDir = if (targetCategory == "Root") {
@@ -292,22 +316,43 @@ object FileScannerRepository {
                     } else {
                         rootDoc.findFile(targetCategory)?.takeIf { it.isDirectory }
                             ?: rootDoc.createDirectory(targetCategory)
-                            ?: continue
+                            ?: run {
+                                failedCount++
+                                lastFailureMessage = "Failed to create SAF folder: $targetCategory"
+                                continue
+                            }
                     }
-                    val srcDoc = DocumentFile.fromSingleUri(context, Uri.parse(item.safUri)) ?: continue
-                    val created = targetDir.createFile(item.mimeType, item.name) ?: continue
+                    val srcDoc = DocumentFile.fromSingleUri(context, Uri.parse(item.safUri)) ?: run {
+                        failedCount++
+                        lastFailureMessage = "Unable to access ${item.name} in SAF"
+                        continue
+                    }
+                    val targetName = uniqueFileName(item.name) { targetDir.findFile(it) != null }
+                    val created = targetDir.createFile(item.mimeType, targetName) ?: run {
+                        failedCount++
+                        lastFailureMessage = "Failed to create SAF file: $targetName"
+                        continue
+                    }
                     val copied = context.contentResolver.copyToSafDocument(srcDoc.uri, created)
                     if (copied) {
                         if (srcDoc.delete()) {
                             movedCount++
                         } else {
                             created.delete()
+                            failedCount++
+                            lastFailureMessage = "Failed to remove original SAF file ${item.name}"
                         }
+                    } else {
+                        failedCount++
+                        lastFailureMessage = "Failed to copy ${item.name} in SAF"
                     }
                 }
             }
             if (movedCount == 0 && skippedProtected > 0) {
                 error("Active torrent files cannot be moved directly. Remove or stop the torrent first.")
+            }
+            if (movedCount == 0 && failedCount > 0) {
+                error(lastFailureMessage ?: "Failed to move $failedCount file(s)")
             }
             FileBatchResult(processed = movedCount, skippedProtected = skippedProtected)
         }
@@ -322,6 +367,7 @@ object FileScannerRepository {
             runCatching {
                 var deleted = 0
                 var skippedProtected = 0
+                var failedCount = 0
                 for (item in items) {
                     currentCoroutineContext().ensureActive()
                     val ok = when {
@@ -331,12 +377,16 @@ object FileScannerRepository {
                                 skippedProtected++
                                 false
                             } else {
-                                target.delete()
+                                val removed = target.delete()
+                                if (!removed) failedCount++
+                                removed
                             }
                         }
                         item.safUri != null -> {
                             val doc = DocumentFile.fromSingleUri(context, Uri.parse(item.safUri))
-                            doc != null && doc.canWrite() && doc.delete()
+                            val removed = doc != null && doc.canWrite() && doc.delete()
+                            if (!removed) failedCount++
+                            removed
                         }
                         else -> false
                     }
@@ -347,6 +397,9 @@ object FileScannerRepository {
                 }
                 if (deleted == 0 && skippedProtected > 0) {
                     error("Active torrent files cannot be deleted here. Use Remove & Delete Files in torrent details.")
+                }
+                if (deleted == 0 && failedCount > 0) {
+                    error("Failed to delete $failedCount file(s)")
                 }
                 FileBatchResult(processed = deleted, skippedProtected = skippedProtected)
             }

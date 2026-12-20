@@ -17,9 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -37,9 +35,6 @@ import com.iniquity.leantorrent.ui.theme.LeanTorrentTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-
-    private var clipboardMagnet by mutableStateOf<String?>(null)
-    private var lastDismissedMagnet: String? = null
 
     private val openTorrentLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -81,7 +76,6 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    sniffClipboardForMagnet()
                     BillingManager.refreshPurchases()
                 }
                 Lifecycle.Event.ON_STOP -> TorrentEngine.saveAllResumeDataNow()
@@ -147,12 +141,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
-            val onDismissClipboardMagnetCb = remember {
-                {
-                    lastDismissedMagnet = clipboardMagnet
-                    clipboardMagnet = null
-                }
-            }
             val onPurchaseTierCb = remember {
                 { tier: com.iniquity.leantorrent.billing.ProTier ->
                     BillingManager.launchPurchaseFlow(this@MainActivity, tier.productId)
@@ -209,8 +197,7 @@ class MainActivity : ComponentActivity() {
                     tierPrices = tierPrices,
                     debugOverride = debugOverride,
                     guardPauseReason = guardPauseReason,
-                    clipboardMagnet = clipboardMagnet,
-                    lastError = lastError ?: billingError,
+                    lastError = lastError ?: billingError?.asString(),
                     onTogglePauseAll = onTogglePauseAllCb,
                     onToggleTorrentPause = onToggleTorrentPauseCb,
                     onStopSeeding = TorrentEngine::stopSeeding,
@@ -226,8 +213,9 @@ class MainActivity : ComponentActivity() {
                     onAddMagnet = onAddMagnetCb,
                     onPickTorrentFile = onPickTorrentFileCb,
                     onImportTorrentUri = ::importTorrentUri,
-                    onDismissClipboardMagnet = onDismissClipboardMagnetCb,
+                    onReadClipboardMagnet = ::readClipboardMagnet,
                     onPurchaseTier = onPurchaseTierCb,
+                    onRestorePurchases = BillingManager::restorePurchases,
                     isImportingBlocklist = isImportingBlocklist,
                     settingsActions = settingsActions,
                     onClearError = onClearErrorCb
@@ -261,14 +249,12 @@ class MainActivity : ComponentActivity() {
         TorrentEngine.addTorrentFile(this, uri)
     }
 
-    private fun sniffClipboardForMagnet() {
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        if (!clipboard.hasPrimaryClip()) return
-        val item = clipboard.primaryClip?.getItemAt(0) ?: return
-        val text = item.coerceToText(this)?.toString()?.trim() ?: return
-        if (text.startsWith("magnet:?", ignoreCase = true) && text != lastDismissedMagnet) {
-            clipboardMagnet = text
-        }
+    private fun readClipboardMagnet(): String? {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
+        if (!clipboard.hasPrimaryClip()) return null
+        val item = clipboard.primaryClip?.getItemAt(0) ?: return null
+        val text = item.coerceToText(this)?.toString()?.trim() ?: return null
+        return text.takeIf { it.startsWith("magnet:?", ignoreCase = true) }
     }
 
     private fun copyMagnetToClipboard(magnetUri: String) {

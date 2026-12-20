@@ -57,9 +57,8 @@ internal class SystemGuardController(
             val caps = runCatching { connectivityManager.getNetworkCapabilities(network) }.getOrNull()
             if (caps != null && isInternetVpn(caps)) {
                 activeVpnNetworks.add(network)
-            } else if (caps == null) {
-                // Network matched TRANSPORT_VPN request; capabilities may arrive in onCapabilitiesChanged.
-                activeVpnNetworks.add(network)
+            } else {
+                activeVpnNetworks.remove(network)
             }
             updateVpnStateFromTracked()
         }

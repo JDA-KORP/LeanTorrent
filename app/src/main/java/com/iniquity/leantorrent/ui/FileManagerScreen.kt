@@ -77,7 +77,6 @@ import com.iniquity.leantorrent.ui.components.ConfirmActionDialog
 import com.iniquity.leantorrent.ui.theme.LeanColors
 import com.iniquity.leantorrent.util.formatBytes
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.iniquity.leantorrent.R
@@ -108,10 +107,22 @@ fun FileManagerScreen(
     var selectedFilter by rememberSaveable { mutableStateOf(FileFilterTab.ALL) }
     var selectedIds by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
 
-    var renameTarget by remember { mutableStateOf<ScannedFileItem?>(null) }
-    var moveTargets by remember { mutableStateOf<List<ScannedFileItem>?>(null) }
-    var deleteTargets by remember { mutableStateOf<List<ScannedFileItem>?>(null) }
-    var infoTarget by remember { mutableStateOf<ScannedFileItem?>(null) }
+    var renameTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var moveTargetIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var deleteTargetIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var infoTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val renameTarget = remember(items, renameTargetId) {
+        renameTargetId?.let { id -> items.firstOrNull { it.id == id } }
+    }
+    val moveTargets = remember(items, moveTargetIds) {
+        if (moveTargetIds.isEmpty()) null else items.filter { it.id in moveTargetIds }.takeIf { it.isNotEmpty() }
+    }
+    val deleteTargets = remember(items, deleteTargetIds) {
+        if (deleteTargetIds.isEmpty()) null else items.filter { it.id in deleteTargetIds }.takeIf { it.isNotEmpty() }
+    }
+    val infoTarget = remember(items, infoTargetId) {
+        infoTargetId?.let { id -> items.firstOrNull { it.id == id } }
+    }
     var scanJob by remember { mutableStateOf<Job?>(null) }
 
     fun refreshScan() {
@@ -182,7 +193,7 @@ fun FileManagerScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = pluralStringResource(
@@ -190,9 +201,10 @@ fun FileManagerScreen(
                             importedTorrents.size,
                             importedTorrents.size
                         ),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f)
                     )
-                    OutlinedButton(onClick = { deleteTargets = importedTorrents }) {
+                    OutlinedButton(onClick = { deleteTargetIds = importedTorrents.map { it.id } }) {
                         Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.file_manager_action_cleanup))
@@ -224,10 +236,10 @@ fun FileManagerScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(onClick = { moveTargets = batch }) {
+                        IconButton(onClick = { moveTargetIds = batch.map { it.id } }) {
                             Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = stringResource(R.string.cd_move_selected))
                         }
-                        IconButton(onClick = { deleteTargets = batch }) {
+                        IconButton(onClick = { deleteTargetIds = batch.map { it.id } }) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = stringResource(R.string.cd_delete_selected),
@@ -308,20 +320,24 @@ fun FileManagerScreen(
                             onShare = {
                                 val intent = FileScannerRepository.buildShareIntent(context, item)
                                 if (intent != null) {
-                                    context.startActivity(
-                                        android.content.Intent.createChooser(
-                                            intent,
-                                            context.getString(R.string.file_manager_share_chooser, item.name)
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent.createChooser(
+                                                intent,
+                                                context.getString(R.string.file_manager_share_chooser, item.name)
+                                            )
                                         )
-                                    )
+                                    }.onFailure {
+                                        onShowMessage(context.getString(R.string.file_manager_unable_to_share, item.name))
+                                    }
                                 } else {
                                     onShowMessage(context.getString(R.string.file_manager_unable_to_share, item.name))
                                 }
                             },
-                            onMove = { moveTargets = listOf(item) },
-                            onRename = { renameTarget = item },
-                            onInfo = { infoTarget = item },
-                            onDelete = { deleteTargets = listOf(item) }
+                            onMove = { moveTargetIds = listOf(item.id) },
+                            onRename = { renameTargetId = item.id },
+                            onInfo = { infoTargetId = item.id },
+                            onDelete = { deleteTargetIds = listOf(item.id) }
                         )
                     }
                 }
@@ -332,9 +348,9 @@ fun FileManagerScreen(
     renameTarget?.let { target ->
         RenameFileDialog(
             initialName = target.name,
-            onDismiss = { renameTarget = null },
+            onDismiss = { renameTargetId = null },
             onConfirm = { newName ->
-                renameTarget = null
+                renameTargetId = null
                 FileScannerRepository.opScope.launch {
                     val protected = TorrentEngine.getProtectedTorrentPaths()
                     val result = FileScannerRepository.renameItem(
@@ -361,9 +377,9 @@ fun FileManagerScreen(
     moveTargets?.let { targets ->
         MoveFilesDialog(
             count = targets.size,
-            onDismiss = { moveTargets = null },
+            onDismiss = { moveTargetIds = emptyList() },
             onSelectCategory = { category ->
-                moveTargets = null
+                moveTargetIds = emptyList()
                 FileScannerRepository.opScope.launch {
                     val protected = TorrentEngine.getProtectedTorrentPaths()
                     val result = FileScannerRepository.moveItems(
@@ -415,7 +431,7 @@ fun FileManagerScreen(
             confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 val toDelete = targets
-                deleteTargets = null
+                deleteTargetIds = emptyList()
                 FileScannerRepository.opScope.launch {
                     val protected = TorrentEngine.getProtectedTorrentPaths()
                     val result = FileScannerRepository.deleteItems(
@@ -450,14 +466,14 @@ fun FileManagerScreen(
                     }
                 }
             },
-            onDismiss = { deleteTargets = null }
+            onDismiss = { deleteTargetIds = emptyList() }
         )
     }
 
     infoTarget?.let { target ->
         FileInfoDialog(
             item = target,
-            onDismiss = { infoTarget = null }
+            onDismiss = { infoTargetId = null }
         )
     }
 }
@@ -649,7 +665,7 @@ private fun RenameFileDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var name by remember(initialName) { mutableStateOf(initialName) }
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.file_manager_rename_dialog_title)) },

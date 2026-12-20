@@ -45,6 +45,15 @@
     <string name="billing_tier_patron">Patron</string>
     <string name="billing_unlocks_patron">Pro + Patron अतिरिक्त सुविधाएँ अनलॉक करें</string>
     <string name="billing_unlocks_pro">LeanTorrent Pro अनलॉक करें</string>
+    <string name="billing_error_purchase_failed">खरीदारी विफल रही</string>
+    <string name="billing_error_connecting">Google Play बिलिंग से कनेक्ट हो रहा है, कृपया पुनः प्रयास करें</string>
+    <string name="billing_error_product_unavailable">%1$s के लिए Play Store उत्पाद विवरण उपलब्ध नहीं है</string>
+    <string name="billing_error_signature_failed">खरीदारी हस्ताक्षर सत्यापन विफल रहा</string>
+    <string name="billing_error_acknowledge_failed">खरीदारी की पुष्टि करने में विफल</string>
+    <string name="billing_action_restore">खरीदारी पुनर्स्थापित करें</string>
+    <string name="billing_restore_restoring">Google Play खरीदारी जाँची जा रही है…</string>
+    <string name="billing_restore_complete">खरीदारी पुनर्स्थापित हो गई</string>
+    <string name="billing_restore_none">कोई सक्रिय खरीदारी नहीं मिली</string>
 
     <!-- Create Torrent -->
     <string name="create_torrent_title">.torrent बनाएँ</string>

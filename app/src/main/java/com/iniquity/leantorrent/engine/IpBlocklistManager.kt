@@ -167,28 +167,32 @@ internal object IpBlocklistManager {
         val blockedFlag = ip_filter.access_flags.blocked.swigValue().toLong()
         val ec = error_code()
         var count = 0
-        file.bufferedReader().use { reader ->
-            while (count < MAX_RULES) {
-                val rawLine = reader.readLine() ?: break
-                val rule = parseBlocklistLine(rawLine) ?: continue
-                var startAddr: address? = null
-                var endAddr: address? = null
-                try {
-                    ec.clear()
-                    startAddr = address.from_string(rule.startIp, ec)
-                    if (ec.value() != 0) continue
-                    ec.clear()
-                    endAddr = address.from_string(rule.endIp, ec)
-                    if (ec.value() != 0) continue
-                    val added = runCatching {
-                        filter.add_rule(startAddr, endAddr, blockedFlag)
-                    }.isSuccess
-                    if (added) count++
-                } finally {
-                    startAddr?.delete()
-                    endAddr?.delete()
+        try {
+            file.bufferedReader().use { reader ->
+                while (count < MAX_RULES) {
+                    val rawLine = reader.readLine() ?: break
+                    val rule = parseBlocklistLine(rawLine) ?: continue
+                    var startAddr: address? = null
+                    var endAddr: address? = null
+                    try {
+                        ec.clear()
+                        startAddr = address.from_string(rule.startIp, ec)
+                        if (ec.value() != 0) continue
+                        ec.clear()
+                        endAddr = address.from_string(rule.endIp, ec)
+                        if (ec.value() != 0) continue
+                        val added = runCatching {
+                            filter.add_rule(startAddr, endAddr, blockedFlag)
+                        }.isSuccess
+                        if (added) count++
+                    } finally {
+                        startAddr?.delete()
+                        endAddr?.delete()
+                    }
                 }
             }
+        } finally {
+            runCatching { ec.delete() }
         }
         return BlocklistLoadResult(filter = filter, ruleCount = count)
     }

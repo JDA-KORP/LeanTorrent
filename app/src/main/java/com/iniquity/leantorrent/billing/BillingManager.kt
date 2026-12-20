@@ -2,6 +2,7 @@ package com.iniquity.leantorrent.billing
 
 import android.app.Activity
 import android.content.Context
+import androidx.annotation.StringRes
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -14,7 +15,9 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.iniquity.leantorrent.BuildConfig
+import com.iniquity.leantorrent.R
 import com.iniquity.leantorrent.engine.EnginePreferences
+import com.iniquity.core.i18n.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class ProTier(
@@ -68,7 +72,7 @@ object BillingManager {
     private val entitlementLock = Any()
     private val isConnecting = AtomicBoolean(false)
 
-    private val productDetailsMap = mutableMapOf<String, ProductDetails>()
+    private val productDetailsMap = ConcurrentHashMap<String, ProductDetails>()
     private val ownedProductIds = mutableSetOf<String>()
 
     private val _billingIsPro = MutableStateFlow(false)
@@ -86,8 +90,13 @@ object BillingManager {
     private val _debugOverride = MutableStateFlow(DebugTierOverride.REAL)
     val debugOverride: StateFlow<DebugTierOverride> = _debugOverride.asStateFlow()
 
-    private val _billingError = MutableStateFlow<String?>(null)
-    val billingError: StateFlow<String?> = _billingError.asStateFlow()
+    private val _billingError = MutableStateFlow<UiText?>(null)
+    val billingError: StateFlow<UiText?> = _billingError.asStateFlow()
+
+    private fun billingErrorText(result: BillingResult, @StringRes fallbackRes: Int): UiText {
+        val msg = result.debugMessage
+        return if (msg.isNotBlank()) UiText.DynamicString(msg) else UiText.StringResource(fallbackRes)
+    }
 
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
         when (billingResult.responseCode) {
@@ -97,8 +106,11 @@ object BillingManager {
                 recomputeEntitlements()
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                queryExistingPurchases()
+            }
             else -> {
-                _billingError.value = billingResult.debugMessage.ifBlank { "Purchase failed" }
+                _billingError.value = billingErrorText(billingResult, R.string.billing_error_purchase_failed)
             }
         }
     }
@@ -128,22 +140,37 @@ object BillingManager {
         }
         if (!billingClient.isReady) {
             connectAndQuery()
-            _billingError.value = "Connecting to Google Play Billing, please try again"
+            _billingError.value = UiText.StringResource(R.string.billing_error_connecting)
             return
         }
         val details = productDetailsMap[productId]
         if (details == null) {
             connectAndQuery()
-            _billingError.value = "Play Store product details unavailable for $productId"
+            _billingError.value = UiText.StringResource(R.string.billing_error_product_unavailable, productId)
             return
         }
-        val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+        val productDetailsParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
-            .build()
+        val offerToken = details.oneTimePurchaseOfferDetails?.offerToken
+            ?: details.oneTimePurchaseOfferDetailsList?.firstOrNull()?.offerToken
+        if (!offerToken.isNullOrBlank()) {
+            productDetailsParamsBuilder.setOfferToken(offerToken)
+        }
+        val productDetailsParams = productDetailsParamsBuilder.build()
         val flowParams = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(productDetailsParams))
             .build()
-        billingClient.launchBillingFlow(activity, flowParams)
+        val result = billingClient.launchBillingFlow(activity, flowParams)
+        when (result.responseCode) {
+            BillingClient.BillingResponseCode.OK,
+            BillingClient.BillingResponseCode.USER_CANCELED -> Unit
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                queryExistingPurchases()
+            }
+            else -> {
+                _billingError.value = billingErrorText(result, R.string.billing_error_purchase_failed)
+            }
+        }
     }
 
     fun setDebugOverride(override: DebugTierOverride) {
@@ -184,6 +211,17 @@ object BillingManager {
     fun refreshPurchases() {
         if (!initialized) return
         connectAndQuery()
+    }
+
+    fun restorePurchases() {
+        if (!initialized) return
+        if (!billingClient.isReady) {
+            _billingError.value = UiText.StringResource(R.string.billing_error_connecting)
+            connectAndQuery()
+            return
+        }
+        _billingError.value = UiText.StringResource(R.string.billing_restore_restoring)
+        queryExistingPurchases(userInitiated = true)
     }
 
     fun clearError() {
@@ -244,7 +282,7 @@ object BillingManager {
         }
     }
 
-    private fun queryExistingPurchases() {
+    private fun queryExistingPurchases(userInitiated: Boolean = false) {
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
             .build()
@@ -259,6 +297,15 @@ object BillingManager {
                 }
                 _billingHasResolvedRealPurchasesFlow.value = true
                 recomputeEntitlements()
+                if (userInitiated) {
+                    _billingError.value = if (_isPro.value || _isPatron.value) {
+                        UiText.StringResource(R.string.billing_restore_complete)
+                    } else {
+                        UiText.StringResource(R.string.billing_restore_none)
+                    }
+                }
+            } else if (userInitiated) {
+                _billingError.value = billingErrorText(billingResult, R.string.billing_error_connecting)
             }
         }
     }
@@ -274,8 +321,12 @@ object BillingManager {
             signature = purchase.signature
         )
         if (!validSignature) {
-            _billingError.value = "Purchase signature verification failed"
+            _billingError.value = UiText.StringResource(R.string.billing_error_signature_failed)
             return
+        }
+
+        synchronized(entitlementLock) {
+            ownedProductIds.addAll(matchingProducts)
         }
 
         if (!purchase.isAcknowledged) {
@@ -283,20 +334,12 @@ object BillingManager {
                 .setPurchaseToken(purchase.purchaseToken)
                 .build()
             billingClient.acknowledgePurchase(ackParams) { ackResult ->
-                if (ackResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    synchronized(entitlementLock) {
-                        ownedProductIds.addAll(matchingProducts)
-                    }
-                    recomputeEntitlements()
-                } else {
-                    _billingError.value = ackResult.debugMessage.ifBlank {
-                        "Failed to acknowledge purchase"
-                    }
+                if (ackResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                    _billingError.value = billingErrorText(
+                        ackResult,
+                        R.string.billing_error_acknowledge_failed
+                    )
                 }
-            }
-        } else {
-            synchronized(entitlementLock) {
-                ownedProductIds.addAll(matchingProducts)
             }
         }
     }

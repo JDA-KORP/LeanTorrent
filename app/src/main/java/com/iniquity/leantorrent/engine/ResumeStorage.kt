@@ -2,6 +2,7 @@ package com.iniquity.leantorrent.engine
 
 import com.iniquity.leantorrent.storage.moveAtomicallyTo
 import java.io.File
+import java.io.FileOutputStream
 
 internal object ResumeStorage {
 
@@ -18,9 +19,22 @@ internal object ResumeStorage {
         }
         val tmpFile = File(dir, "$infoHash$TEMP_EXTENSION")
         val targetFile = resumeFile(dir, infoHash)
-        tmpFile.writeBytes(bytes)
+        FileOutputStream(tmpFile).use { fos ->
+            fos.write(bytes)
+            fos.fd.sync()
+        }
         if (!tmpFile.renameTo(targetFile)) {
             tmpFile.moveAtomicallyTo(targetFile)
+        }
+    }
+
+    fun quarantineCorruptResumeFile(file: File) {
+        runCatching {
+            val corrupt = File(file.parentFile, "${file.name}.corrupt")
+            if (corrupt.exists()) corrupt.delete()
+            if (!file.renameTo(corrupt)) {
+                file.delete()
+            }
         }
     }
 

@@ -1,5 +1,8 @@
 package com.iniquity.leantorrent.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +69,41 @@ import com.iniquity.leantorrent.util.formatBytes
 import kotlinx.coroutines.launch
 import java.io.File
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private val CreatedTorrentResultSaver = listSaver<CreatedTorrentResult?, Any?>(
+    save = { item ->
+        if (item == null) {
+            emptyList()
+        } else {
+            listOf(
+                item.torrentFile.absolutePath,
+                item.displayName,
+                item.totalBytes,
+                item.stagingDir?.absolutePath,
+                item.stagedPayload?.absolutePath
+            )
+        }
+    },
+    restore = { list ->
+        if (list.isEmpty()) {
+            null
+        } else {
+            CreatedTorrentResult(
+                torrentFile = File(list[0] as String),
+                displayName = list[1] as String,
+                totalBytes = (list[2] as Number).toLong(),
+                stagingDir = (list[3] as? String)?.let(::File),
+                stagedPayload = (list[4] as? String)?.let(::File)
+            )
+        }
+    }
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateTorrentSheet(
@@ -75,7 +115,7 @@ fun CreateTorrentSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var isTree by rememberSaveable { mutableStateOf(false) }
     var trackersInput by rememberSaveable { mutableStateOf("") }
     var commentInput by rememberSaveable { mutableStateOf("") }
@@ -84,12 +124,15 @@ fun CreateTorrentSheet(
     var isCreating by remember { mutableStateOf(false) }
     var isPreparingSeed by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
-    var result by remember { mutableStateOf<CreatedTorrentResult?>(null) }
+    var result by rememberSaveable(stateSaver = CreatedTorrentResultSaver) {
+        mutableStateOf<CreatedTorrentResult?>(null)
+    }
 
     DisposableEffect(result) {
         val current = result
         onDispose {
-            if (!isPreparingSeed) {
+            val isChangingConfig = context.findActivity()?.isChangingConfigurations == true
+            if (!isPreparingSeed && !isChangingConfig) {
                 TorrentCreator.cleanupStagingAsync(current?.stagingDir)
             }
         }
@@ -125,6 +168,7 @@ fun CreateTorrentSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -333,22 +377,27 @@ fun CreateTorrentSheet(
                             }
                             OutlinedButton(
                                 onClick = {
-                                    val shareUri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.fileprovider",
-                                        created.torrentFile
-                                    )
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "application/x-bittorrent"
-                                        putExtra(Intent.EXTRA_STREAM, shareUri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(
-                                        Intent.createChooser(
-                                            shareIntent,
-                                            context.getString(R.string.create_torrent_share_chooser, created.torrentFile.name)
+                                    runCatching {
+                                        val shareUri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            created.torrentFile
                                         )
-                                    )
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/x-bittorrent"
+                                            putExtra(Intent.EXTRA_STREAM, shareUri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(
+                                                shareIntent,
+                                                context.getString(R.string.create_torrent_share_chooser, created.torrentFile.name)
+                                            )
+                                        )
+                                    }.onFailure { err ->
+                                        errorText = err.message
+                                            ?: context.getString(R.string.file_manager_unable_to_share, created.torrentFile.name)
+                                    }
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {

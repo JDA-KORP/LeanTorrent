@@ -43,17 +43,18 @@ internal fun Context.resolveDocumentDisplayName(uri: Uri, fallback: String): Str
         ?: fallback
 }
 
+private const val MAX_UNIQUE_NAME_ATTEMPTS = 100
+
 internal fun uniqueFileName(name: String, exists: (String) -> Boolean): String {
     if (!exists(name)) return name
     val dot = name.lastIndexOf('.')
     val base = if (dot > 0) name.substring(0, dot) else name
     val ext = if (dot > 0) name.substring(dot) else ""
-    var counter = 1
-    while (true) {
+    for (counter in 1..MAX_UNIQUE_NAME_ATTEMPTS) {
         val candidate = "$base ($counter)$ext"
         if (!exists(candidate)) return candidate
-        counter++
     }
+    return "$base (${System.currentTimeMillis()})$ext"
 }
 
 internal fun guessMimeType(fileName: String): String {
