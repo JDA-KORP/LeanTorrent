@@ -33,8 +33,8 @@ android {
 
     defaultConfig {
         applicationId = "com.iniquity.leantorrent"
-        versionCode = 26
-        versionName = "1.3.3"
+        versionCode = 27
+        versionName = "1.3.4"
 
         buildConfigField(
             "String",

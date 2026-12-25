@@ -300,4 +300,7 @@
     <string name="launcher_icon_crimson_terminal">Terminal Merah Tua</string>
     <string name="launcher_icon_gold_patron">Patron Emas</string>
     <string name="piece_size_auto">Otomatis</string>
+    <string name="settings_section_storage_file">Penyimpanan &amp; File</string>
+    <string name="settings_section_controls">Kontrol</string>
+    <string name="settings_section_customization">Kustomisasi</string>
 </resources>
